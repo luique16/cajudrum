@@ -1,14 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Caju">
-  <!-- Caju (cashew) logo for Caju Drum: red cashew fruit, green leaf, golden cashew nut -->
-  <!-- stem -->
-  <path d="M60 6 L60 20" stroke="#3E7A3A" stroke-width="5" stroke-linecap="round"/>
-  <!-- leaf -->
-  <ellipse cx="86" cy="18" rx="24" ry="9" fill="#3E7A3A" transform="rotate(-24 86 18)"/>
-  <ellipse cx="86" cy="18" rx="24" ry="9" fill="none" stroke="#2F5E2C" stroke-width="1.5" transform="rotate(-24 86 18)"/>
-  <!-- cashew fruit (peduncle) -->
-  <path d="M60 20 C 86 30, 97 54, 89 78 C 82 98, 70 106, 60 106 C 50 106, 38 98, 31 78 C 23 54, 34 30, 60 20 Z" fill="#D9382B"/>
-  <ellipse cx="46" cy="52" rx="9" ry="16" fill="#F2762E" opacity="0.55" transform="rotate(-12 46 52)"/>
-  <!-- cashew nut -->
-  <path d="M60 96 C 74 96, 82 104, 80 112 C 78 119, 66 121, 58 116 C 49 111, 46 101, 53 97 C 55 96, 57 96, 60 96 Z" fill="#E8B96A" stroke="#B97F2E" stroke-width="2"/>
-  <path d="M58 100 C 66 101, 72 106, 71 111" fill="none" stroke="#B97F2E" stroke-width="1.5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Caju com castanha em cima">
+  <!-- Caju Drum logo, modern flat, compact and centred: cashew nut on top, glued to the fruit below (deliberately upside-down, as Quito asked). Flat fills only, no gradients, no outlines, no leaf, no stem, no text, no background. -->
+  <!-- cashew nut (castanha), on top, tilted kidney, centred and glued to the fruit -->
+  <g transform="translate(-2 -58) rotate(-18 66 100)">
+    <path d="M64 80 C 78 82, 86 94, 82 106 C 78 116, 66 119, 58 115 C 52 112, 48 106, 50 100 C 52 95, 56 94, 57 90 C 58 85, 60 81, 64 80 Z" fill="#E9B949"/>
+    <ellipse cx="68" cy="96" rx="6" ry="11" fill="#FBE3AC" transform="rotate(-16 68 96)"/>
+  </g>
+  <!-- cashew fruit (caju), below, wide and round, glued to the nut -->
+  <path d="M60 48 C 50 48, 44 56, 42 68 C 40 82, 32 94, 38 104 C 44 112, 52 114, 60 114 C 68 114, 76 112, 82 104 C 88 94, 80 82, 78 68 C 76 56, 70 48, 60 48 Z" fill="#D9382B"/>
+  <ellipse cx="49" cy="80" rx="6" ry="14" fill="#F2762E" opacity="0.6" transform="rotate(-10 49 80)"/>
 </svg>

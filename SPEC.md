@@ -28,7 +28,57 @@ sharing via URL, the 33 bateria samples, the demo song, and all tests.
 | `packages/bananadrum-ui/src/prod/track-colour.ts` | Track colour groups: `yellow` (hsl 52–67) → caju reds (hsl 8–28); `green` (hsl 162–182) → leaf greens (hsl 100–110) |
 | `packages/bananadrum-webapp/www/index.html` | Title/og → Caju Drum, `og:url` → `https://luique16.github.io/cajudrum/`, `og:image` → `images/caju.svg`, favicon → `images/caju.svg`, logo `banana-with-feet.svg` → `images/caju.svg`, heading → "Welcome to Caju Drum!" |
 | `packages/bananadrum-webapp/index.html` (dev) | Same title/logo/favicon/heading changes |
-| `packages/bananadrum-webapp/www/images/caju.svg` | **New:** simple cashew logo (red fruit, green leaf, golden nut) |
+| `packages/bananadrum-webapp/www/images/caju.svg` | **New:** simple cashew logo (red fruit, green leaf, golden nut) — replaced 2026-12-10 by a fruit-only logo, see "Visual refresh" below |
+
+## Visual refresh — buttons + logo (2026-12-10, at Quito's request)
+
+No behaviour, layout or text changed — CSS and logo only.
+
+- `packages/bananadrum-webapp/www/style.css` (Buttons section):
+  - `.push-button`: pill shape (`border-radius: 999pt`), soft drop shadow
+    instead of the old heavy inset 3D effect, no `text-shadow`, no forced
+    `text-transform: lowercase` (labels now render as written, e.g. "Add
+    Instrument"), `font-weight: 600`, smooth transitions on
+    background/shadow/transform only, hover lifts the button (`translateY(-1px)`
+    + stronger shadow), `:active` presses it down (`translateY(1px)` instead of
+    the old `top: 2px` shift), `:focus-visible` gets a visible outline,
+    `:disabled` is `opacity: .55` + `cursor: not-allowed` (was `filter:
+    brightness(0.5)`).
+  - `.playback-control` (play/pause) is now caju red (`var(--yellow)`, `#D9382B`).
+  - `.gray` now uses `--dark-gray` (`#606060`) instead of `--light-gray`:
+    white text on light gray had too little contrast.
+  - `.lighter-green` (active solo "S" button) now uses dark-green text
+    (`#1E3A1B`): white text on the light leaf green had too little contrast.
+  - Small/medium variants keep their sizes; only radius, padding and weight changed.
+  - Stale comment on `.edit-title-button` (claimed `.push-button` lower-cases
+    contents) removed.
+- `packages/bananadrum-webapp/www/images/caju.svg`: redrawn as **the cashew
+  fruit (caju) with its nut (castanha)** — a red pear-shaped fruit
+  (`#D9382B`, narrow at the top, wide at the bottom, orange `#F2762E`
+  highlight) with a kidney-shaped golden nut (`#E8B96A`–`#D9A441` gradient,
+  `#B97F2E` outline) hanging below it. No leaf, no stem, no text, no
+  background. Same file name/path, so favicon, welcome screen
+  (`www/index.html`), dev page and `About.tsx` pick it up unchanged.
+  Revision history 2026-12-10, at Quito's request: v1 logo (fruit + leaf +
+  nut) → fruit-only (looked like an egg) → nut-only (Quito: it has to be
+  both fruit and nut) → fruit + nut, realistic style → **current: modern
+  flat, nut on top and fruit below, deliberately upside-down** (Quito:
+  he knows it is the wrong way). Flat fills only (`#E9B949` nut,
+  `#D9382B` fruit), no gradients, no outlines, one pale highlight per
+  shape; the nut is a tilted kidney, the fruit a simple droplet/pear.
+  Format fixed after Quito's feedback: the nut is now centred and glued
+  to the fruit (no gap, no sharp beak), the fruit is wider/rounder, and
+  the whole mark is compact and centred instead of tall, narrow and
+  lopsided.
+- Font: **Nunito** (Google Fonts, weights 400/600/700/800, loaded via
+  `<link>` in `www/index.html` and dev `index.html`, with a system
+  sans-serif fallback if the CDN is unreachable). `body` and
+  `.push-button` now use `'Nunito', 'Segoe UI', system-ui, sans-serif`;
+  buttons are `font-weight: 700`. Nunito is rounded and friendly, matching
+  the pill buttons; the old generic `sans-serif` had no personality.
+- Preview (local only, not deployed): `preview-redesign/index.html` with
+  before/after logo PNGs and live samples of every button variant, using the
+  real `style.css`.
 | `packages/bananadrum-webapp/www/images/banana-with-feet.svg`, `banana_duck.jpg` | Removed |
 | `packages/bananadrum-ui/src/prod/components/About.tsx` | Logo, heading, feedback link → Cajudrum GitHub; links: Cajudrum code + original BananaDrum code by James Stevenson (MIT); Trello board link removed |
 | `packages/bananadrum-webapp/www/loader.js` | `script.src '/bundle.js'` → `'bundle.js'` (relative — required for the GitHub Pages `/cajudrum/` subpath); user-facing "Banana Drum" strings → "Caju Drum"; Facebook contact → Cajudrum GitHub |
