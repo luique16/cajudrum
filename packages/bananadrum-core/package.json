@@ -1,0 +1,18 @@
+{
+  "name": "bananadrum-core",
+  "type": "module",
+  "scripts": {
+    "test": "vitest"
+  },
+  "devDependencies": {
+    "vitest": "4.1.12"
+  },
+  "exports": {
+    ".": "./src/prod/index.ts",
+    "./types": "./src/prod/types/index.ts"
+  },
+  "dependencies": {
+    "big-integer": "1.6.52",
+    "vite": "8.4.0"
+  }
+}
