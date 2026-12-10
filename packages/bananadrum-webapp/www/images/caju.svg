@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Caju">
+  <!-- Caju (cashew) logo for Caju Drum: red cashew fruit, green leaf, golden cashew nut -->
+  <!-- stem -->
+  <path d="M60 6 L60 20" stroke="#3E7A3A" stroke-width="5" stroke-linecap="round"/>
+  <!-- leaf -->
+  <ellipse cx="86" cy="18" rx="24" ry="9" fill="#3E7A3A" transform="rotate(-24 86 18)"/>
+  <ellipse cx="86" cy="18" rx="24" ry="9" fill="none" stroke="#2F5E2C" stroke-width="1.5" transform="rotate(-24 86 18)"/>
+  <!-- cashew fruit (peduncle) -->
+  <path d="M60 20 C 86 30, 97 54, 89 78 C 82 98, 70 106, 60 106 C 50 106, 38 98, 31 78 C 23 54, 34 30, 60 20 Z" fill="#D9382B"/>
+  <ellipse cx="46" cy="52" rx="9" ry="16" fill="#F2762E" opacity="0.55" transform="rotate(-12 46 52)"/>
+  <!-- cashew nut -->
+  <path d="M60 96 C 74 96, 82 104, 80 112 C 78 119, 66 121, 58 116 C 49 111, 46 101, 53 97 C 55 96, 57 96, 60 96 Z" fill="#E8B96A" stroke="#B97F2E" stroke-width="2"/>
+  <path d="M58 100 C 66 101, 72 106, 71 111" fill="none" stroke="#B97F2E" stroke-width="1.5" stroke-linecap="round"/>
+</svg>
