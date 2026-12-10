@@ -1,0 +1,11 @@
+{
+  "name": "bananadrum-player",
+  "type": "module",
+  "dependencies": {
+    "bananadrum-core": "*"
+  },
+  "exports": {
+    ".": "./src/prod/index.ts",
+    "./types": "./src/prod/types.ts"
+  }
+}
