@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["react", "react-dom"],
+    "jsx": "react-jsx",
+    "noEmit": false
+  },
+  "include": ["src/**/*"]
+}
