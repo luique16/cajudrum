@@ -1,0 +1,30 @@
+name: Correção
+description: Reportar algo errado ou que não funciona como deveria no Caju Drum
+title: "[correção] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: O que está errado?
+      description: Descreve o que aconteceu. Se puder, manda print ou o link do beat.
+      placeholder: Ex: o botão de play não toca nada no celular
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que deveria acontecer?
+      placeholder: Ex: deveria tocar o beat quando aperto play
+    validations:
+      required: false
+  - type: dropdown
+    id: onde
+    attributes:
+      label: Onde aconteceu?
+      options:
+        - No site publicado (luique16.github.io/cajudrum)
+        - No dev local (npm run dev)
+        - Não sei
+    validations:
+      required: false

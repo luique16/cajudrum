@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "module": "es6",
+    "lib": ["esnext", "dom"],
+    "target": "esnext",
+    "moduleResolution": "bundler",
+    "esModuleInterop": true,
+    "types": [],
+    "noEmit": true,
+    "verbatimModuleSyntax": true
+  },
+  "references": [
+    { "path": "packages/bananadrum-core" },
+    { "path": "packages/bananadrum-player" },
+    { "path": "packages/bananadrum-ui" },
+    { "path": "packages/bananadrum-webapp" }
+  ],
+  "include": []
+}

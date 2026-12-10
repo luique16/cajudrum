@@ -1,0 +1,30 @@
+name: Feature
+description: Pedir uma funcionalidade nova no Caju Drum
+title: "[feature] "
+labels: ["feature"]
+body:
+  - type: textarea
+    id: ideia
+    attributes:
+      label: O que você quer?
+      description: Descreve a ideia como você falaria no WhatsApp. Pode mandar print ou link de referência.
+      placeholder: Ex: quero exportar o beat como WAV
+    validations:
+      required: true
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Por que isso ajudaria?
+      description: O que você tentou fazer e não conseguiu, ou o que ficaria melhor com isso.
+    validations:
+      required: false
+  - type: dropdown
+    id: prioridade
+    attributes:
+      label: Prioridade
+      options:
+        - Legal ter
+        - Importante
+        - Urgente, sem isso não dá pra usar
+    validations:
+      required: false
