@@ -1,0 +1,50 @@
+name: Deploy to GitHub Pages
+
+# Publishes Caju Drum at https://luique16.github.io/cajudrum/
+# The 33 MP3 samples are MIT-licensed parts of the original BananaDrum repo.
+# They are not stored in this repo (push tooling here is text-only), so this
+# workflow downloads them from the upstream repo at deploy time.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Download bateria samples from upstream BananaDrum (MIT)
+        run: |
+          cd packages/bananadrum-webapp/www
+          mkdir -p sounds
+          BASE="https://raw.githubusercontent.com/mooseling/BananaDrum/4ebc85525a5bacd3cf5065e1691e0225c480b31c/packages/bananadrum-webapp/www/sounds"
+          for f in 4_Bell_Agogo_High.mp3 4_Bell_Agogo_High_High.mp3 4_Bell_Agogo_Low.mp3 4_Bell_Agogo_Low_Low.mp3 Agogo_High.mp3 Agogo_Low.mp3 Caixa_Accent.mp3 Caixa_Buzz.mp3 Caixa_Ghost.mp3 Caixa_Rimshot.mp3 Chocalho_Accent.mp3 Chocalho_Ghost.mp3 Chocalho_Half_Accent.mp3 High_Surdo_Accent.mp3 High_Surdo_Muted.mp3 Low_Surdo_Accent.mp3 Low_Surdo_Muted.mp3 Mid_Surdo_Accent.mp3 Mid_Surdo_Muted.mp3 Repanique_Buzz.mp3 Repanique_Center.mp3 Repanique_Edge.mp3 Repanique_Hand.mp3 Repanique_Rim.mp3 Repanique_Rimshot.mp3 Repanique_Slap.mp3 Repanique_Whippy_Accent.mp3 Repanique_Whippy_Ghost.mp3 Tamborim_Accent.mp3 Tamborim_Ghost.mp3 Timba_Bass.mp3 Timba_Open.mp3 Timba_Slap.mp3; do
+            curl -fsSL -o "sounds/$f" "$BASE/$f"
+          done
+          ls sounds | wc -l
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: packages/bananadrum-webapp/www
+      - id: deployment
+        uses: actions/deploy-pages@v4
