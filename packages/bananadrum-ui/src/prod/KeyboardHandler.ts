@@ -3,7 +3,7 @@ import { closeAllOverlays } from './components/Overlay.js';
 import type { ModeManager } from './ModeManager.js';
 import type { SelectionManager } from './SelectionManager.js';
 import type { BananaDrum } from 'bananadrum-core/types';
-import { copySelection, getPastedNotes, resolveMainNote, type CopiedSelection } from 'bananadrum-core';
+import { copySelection, getPastedNotes, type CopiedSelection } from 'bananadrum-core';
 
 
 export function createKeyboardHandler(eventEngine:EventEngine, bananaDrum:BananaDrum, selectionManager:SelectionManager, modeManager:ModeManager) {
@@ -59,9 +59,11 @@ export function createKeyboardHandler(eventEngine:EventEngine, bananaDrum:Banana
           const copied = copySelection(selectionManager.selections, selectionManager.getAnchor());
           if (copied) {
             clipboard = copied;
-            // Clearing goes through edit() like Delete does, so the cut is
-            // a single undo step; then the selection is dropped, as with Delete.
-            bananaDrum.edit({arrangement:bananaDrum.arrangement, clearSelection:selectionManager.selections});
+            // Cut goes through edit() as a single undo step: it erases
+            // the selected styles and removes any polyrhythm fully
+            // inside the selection (Delete only erases styles). Then
+            // the selection is dropped, as with Delete.
+            bananaDrum.edit({arrangement:bananaDrum.arrangement, cutSelection:selectionManager.selections});
             selectionManager.deselectAll();
           }
           event.preventDefault();
@@ -71,9 +73,10 @@ export function createKeyboardHandler(eventEngine:EventEngine, bananaDrum:Banana
         if ((event.ctrlKey || event.metaKey) && !(event.target instanceof HTMLInputElement)) {
           const anchor = selectionManager.getAnchor();
           if (clipboard && anchor) {
-            const anchorNote = resolveMainNote(anchor);
-            const pastedNotes = getPastedNotes(bananaDrum.arrangement, anchorNote, clipboard.blocks);
-            bananaDrum.edit({arrangement:bananaDrum.arrangement, pasteSelection:{anchor:anchorNote, blocks:clipboard.blocks}});
+            bananaDrum.edit({arrangement:bananaDrum.arrangement, pasteSelection:{anchor, blocks:clipboard.blocks}});
+            // Read the pasted region back after the edit, so the
+            // sub-notes of any recreated polyrhythms get selected too.
+            const pastedNotes = getPastedNotes(bananaDrum.arrangement, anchor, clipboard.blocks);
             if (pastedNotes.length)
               selectionManager.selectNotes(pastedNotes);
           }

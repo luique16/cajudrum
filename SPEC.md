@@ -94,50 +94,63 @@ No behaviour, layout or text changed — CSS and logo only.
 Select notes as usual (click / drag), then:
 
 - **Ctrl+C / Cmd+C** — copy the selection. **Ctrl+X / Cmd+X** — copy, then
-  erase the selection (one undo step, like Delete). **Ctrl+V / Cmd+V** —
-  paste the copied block starting at the anchor of the *current* selection:
-  click a note where you want the block to land, then paste. The pasted
-  region ends up selected, so you can paste again from there or undo it.
+  cut the selection (one undo step). **Ctrl+V / Cmd+V** — paste the
+  copied block starting at the anchor of the *current* selection: click
+  a note where you want the block to land, then paste. The pasted region
+  ends up selected (polyrhythm sub-notes included), so you can paste
+  again from there or undo it.
 - The block is copied per track, keeping each note's style (rests included)
   and the offsets between tracks: a block copied from two tracks pastes
   onto two tracks, in the same relative positions.
 - Paste is clipped at the end (and start) of a track: it never extends a
-  track and never breaks anything. Pasting with nothing copied, or with
-  no note selected to paste at, does nothing — it never pastes silently
-  at bar 1.
+  track and never breaks anything. A polyrhythm cell that does not fit
+  entirely at the destination is skipped whole (never created partially).
+  Pasting with nothing copied, or with no note selected to paste at,
+  does nothing — it never pastes silently at bar 1.
 - **Undo:** paste and cut both go through `bananaDrum.edit()`, so Ctrl+Z
-  undoes a paste (restoring the note styles the paste overwrote) and
-  undoes a cut. The shortcuts do nothing while typing in inputs
-  (title, tempo, etc.).
-- **Polyrhythms (known limitation):** only main-track notes are copied
-  and pasted. If the selection covers a polyrhythm, its sub-notes are
-  skipped when copying and never written to when pasting, so a polyrhythm
-  can never be corrupted by a paste — but its notes are not copied either.
-  Copying a selection that contains *only* polyrhythm sub-notes copies
-  nothing.
+  undoes a paste (restoring the note styles *and* polyrhythm structure
+  the paste overwrote) and undoes a cut. The shortcuts do nothing while
+  typing in inputs (title, tempo, etc.).
+- **Polyrhythms (fixed 2026-12-11, at Quito's request):** copying a
+  region that contains a whole polyrhythm copies its structure — span,
+  number of sub-notes, and their styles, nested polyrhythms included —
+  and pasting recreates it at the destination. Copying only *part* of a
+  polyrhythm copies those sub-notes' styles as plain notes, which paste
+  as plain notes. Pasting over a region that already has a polyrhythm
+  removes/replaces that polyrhythm (including nested ones) instead of
+  writing to its hidden parent notes; clicking a sub-note as the paste
+  anchor lands the block at that polyrhythm's start. Cutting a region
+  that contains a whole polyrhythm removes its structure too (the
+  region goes back to main-note rests); cutting part of one only erases
+  the selected sub-notes. Delete is unchanged: it only erases styles
+  and never removes polyrhythm structure.
 
-Files: new `packages/bananadrum-core/src/prod/SelectionClipboard.ts`
-(`copySelection`, `applyPaste`, `getPastedNotes`, `resolveMainNote`);
-new edit command `pasteSelection` in
-`packages/bananadrum-core/src/prod/types/edit_commands.ts`, handled in
+Files: `packages/bananadrum-core/src/prod/SelectionClipboard.ts`
+(`copySelection`, `applyPaste`, `applyCut`, `getPastedNotes`,
+`resolveMainNote`; a copied block is a sequence of cells — note cells
+and polyrhythm cells `{span, length, cells[]}` — see `CopiedCell` in
+`packages/bananadrum-core/src/prod/types/edit_commands.ts`); edit
+commands `pasteSelection` and `cutSelection`, handled in
 `packages/bananadrum-core/src/prod/edit.ts` (undo works because
-`BananaDrum.edit()` snapshots the whole arrangement after each edit);
-`SelectionManager.getAnchor()` / `selectNotes()` in
-`packages/bananadrum-ui/src/prod/SelectionManager.ts` (anchor + re-select
-the pasted region); Ctrl/Cmd+C/X/V cases in
+`BananaDrum.edit()` snapshots the whole arrangement after each edit,
+polyrhythms included); `SelectionManager.getAnchor()` / `selectNotes()`
+in `packages/bananadrum-ui/src/prod/SelectionManager.ts` (anchor +
+re-select the pasted region); Ctrl/Cmd+C/X/V cases in
 `packages/bananadrum-ui/src/prod/KeyboardHandler.ts` (clipboard lives in
 the handler, not in the system clipboard). The per-track
 `TrackClipboard` is untouched and still used internally when an
-arrangement grows. Tests: revived
+arrangement grows. Tests:
 `packages/bananadrum-core/src/test/unit/TrackClipboard.test.ts` (5 tests,
-real 10-note track) and new
+real 10-note track) and
 `packages/bananadrum-core/src/test/unit/SelectionClipboard.test.ts`
-(11 tests: single/multi-track paste, offset between tracks, clipping at
-the end, cut + paste-back, paste with nothing copied, rests, polyrhythm
-sub-notes ignored, and undo/redo after paste). `npm test` 20/20,
-`npm run build` OK, ESLint clean on the changed files, `tsc` clean for
-bananadrum-core; the pre-existing typecheck failures elsewhere are
-unchanged. Local only — not pushed to GitHub yet.
+(single/multi-track paste, offset between tracks, clipping at the end,
+cut + paste-back, paste with nothing copied, rests, whole/nested/
+partial polyrhythm copy, paste over an existing polyrhythm, cut
+removing structure, polyrhythm clipping, multi-track with a polyrhythm
+on one track, and undo/redo after paste, paste-over-polyrhythm and
+cut). `npm test` and `npm run build` pass, ESLint clean on the changed
+files, `tsc` clean for bananadrum-core; the pre-existing typecheck
+failures elsewhere are unchanged.
 
 ## What was intentionally NOT changed
 

@@ -1,5 +1,5 @@
-import type { CopiedTrackBlock } from './types/edit_commands.js';
-import type { ArrangementView, Note, NoteStyle, NoteView, TrackView } from './types/general.js';
+import type { CopiedCell, CopiedTrackBlock } from './types/edit_commands.js';
+import type { ArrangementView, Note, NoteStyle, NoteView, Polyrhythm, PolyrhythmView, Track, TrackView } from './types/general.js';
 
 
 // A copied selection: the blocks to paste, plus the (main) note the user
@@ -15,20 +15,26 @@ export type SelectionMap = Map<TrackView, {selectedNotes: Set<NoteView>, range: 
 
 
 // Polyrhythm sub-notes are not main-track notes: they live in the
-// polyrhythm's own note list and have their own timings. Copy/paste only
-// deals with main-track notes, so a polyrhythm note resolves to the main
-// note its polyrhythm starts on.
+// polyrhythm's own note list. For positioning a block (copy offsets and
+// the paste anchor), a sub-note resolves to the main note its outermost
+// polyrhythm starts on, so blocks stay aligned in main-note time across
+// tracks. The polyrhythm structure itself is copied as cells (below).
 export function resolveMainNote(note:NoteView): NoteView {
-  return note.polyrhythm ? note.polyrhythm.start : note;
+  let resolved = note;
+  while (resolved.polyrhythm)
+    resolved = resolved.polyrhythm.start;
+  return resolved;
 }
 
 
 // Copy the current selection, one block per track that has selected
-// main-track notes. Returns null when there is nothing to copy (no
-// selection, no anchor, or only polyrhythm sub-notes selected).
-// The copied noteStyles are references, not clones: like TrackClipboard,
-// the buffer keeps the styles as they were when copied, even if the
-// track changes afterwards.
+// notes. Returns null when there is nothing to copy (no selection, or
+// no anchor). A polyrhythm whose sub-notes are ALL selected is copied
+// as a polyrhythm cell (structure + sub-note styles, nested included);
+// copying only some sub-notes of a polyrhythm copies those styles as
+// plain note cells. The copied noteStyles are references, not clones:
+// like TrackClipboard, the buffer keeps the styles as they were when
+// copied, even if the track changes afterwards.
 export function copySelection(selections:SelectionMap, anchor:NoteView|null): CopiedSelection|null {
   if (!selections.size)
     return null;
@@ -52,19 +58,15 @@ export function copySelection(selections:SelectionMap, anchor:NoteView|null): Co
 
   const blocks:CopiedTrackBlock[] = [];
   selections.forEach((selection, track) => {
-    // Only main-track notes: polyrhythm sub-notes are skipped entirely,
-    // so copying a region that contains a polyrhythm copies the main
-    // notes around it and leaves the polyrhythm untouched.
-    const mainNotes = [...selection.selectedNotes]
-      .filter(note => !note.polyrhythm && track.notes.includes(note))
-      .sort((a, b) => track.notes.indexOf(a) - track.notes.indexOf(b));
-    if (!mainNotes.length)
+    const block = copyTrackSelection(track, selection.selectedNotes);
+    if (!block)
       return;
 
     blocks.push({
       trackOffset: track.arrangement.tracks.indexOf(track) - anchorTrackIndex,
-      startOffset: track.notes.indexOf(mainNotes[0]) - anchorIndex,
-      noteStyles: mainNotes.map(note => note.noteStyle),
+      startOffset: block.firstMainIndex - anchorIndex,
+      cells: block.cells,
+      noteStyles: flattenCells(block.cells),
     });
   });
 
@@ -75,9 +77,119 @@ export function copySelection(selections:SelectionMap, anchor:NoteView|null): Co
 }
 
 
-// The notes a paste would write to, in the same order as the copied
-// styles. Notes that would fall past the end (or before the start) of
-// a track are clipped away, never written, and the track is never extended.
+function copyTrackSelection(track:TrackView, selectedNotes:Set<NoteView>): {cells:CopiedCell[], firstMainIndex:number}|null {
+  const iteratorNotes = [...track.getNoteIterator()];
+  const selected = iteratorNotes.filter(note => selectedNotes.has(note));
+  if (!selected.length)
+    return null;
+
+  const cells:CopiedCell[] = [];
+  const consumed = new Set<NoteView>();
+  let firstMainIndex:number|null = null;
+
+  for (const note of selected) {
+    if (consumed.has(note))
+      continue;
+
+    // A top-level polyrhythm with every sub-note selected is copied
+    // whole. (A nested polyrhythm is only copied whole as part of its
+    // outer polyrhythm; on its own it is a partial copy, hence flat.)
+    const polyrhythm = note.polyrhythm;
+    if (polyrhythm && !polyrhythm.start.polyrhythm
+        && leafNotes(polyrhythm).every(leaf => selectedNotes.has(leaf))) {
+      cells.push(polyrhythmCell(polyrhythm));
+      leafNotes(polyrhythm).forEach(leaf => consumed.add(leaf));
+      if (firstMainIndex === null)
+        firstMainIndex = track.notes.indexOf(polyrhythm.start);
+    } else {
+      cells.push({kind: 'note', noteStyle: note.noteStyle});
+      consumed.add(note);
+      if (firstMainIndex === null)
+        firstMainIndex = track.notes.indexOf(resolveMainNote(note));
+    }
+  }
+
+  return {cells, firstMainIndex};
+}
+
+
+// Build the cell for a whole polyrhythm, recursing into nested ones.
+function polyrhythmCell(polyrhythm:PolyrhythmView): CopiedCell {
+  const parentNotes = polyrhythm.start.polyrhythm
+    ? polyrhythm.start.polyrhythm.notes
+    : polyrhythm.start.track.notes;
+  const span = parentNotes.indexOf(polyrhythm.end) - parentNotes.indexOf(polyrhythm.start) + 1;
+
+  const cells:CopiedCell[] = [];
+  let index = 0;
+  while (index < polyrhythm.notes.length) {
+    const note = polyrhythm.notes[index];
+    const nested = note.track.polyrhythms.find(candidate => candidate.start === note);
+    if (nested) {
+      const cell = polyrhythmCell(nested);
+      cells.push(cell);
+      index += cell.kind === 'polyrhythm' ? cell.span : 1;
+    } else {
+      cells.push({kind: 'note', noteStyle: note.noteStyle});
+      index++;
+    }
+  }
+
+  return {kind: 'polyrhythm', span, length: polyrhythm.notes.length, cells};
+}
+
+
+// The visible notes under a polyrhythm, in iterator order.
+function leafNotes(polyrhythm:PolyrhythmView): NoteView[] {
+  const leaves:NoteView[] = [];
+  let index = 0;
+  while (index < polyrhythm.notes.length) {
+    const note = polyrhythm.notes[index];
+    const nested = note.track.polyrhythms.find(candidate => candidate.start === note);
+    if (nested) {
+      leaves.push(...leafNotes(nested));
+      index += nestedSpan(nested);
+    } else {
+      leaves.push(note);
+      index++;
+    }
+  }
+  return leaves;
+}
+
+
+function nestedSpan(polyrhythm:PolyrhythmView): number {
+  const parentNotes = polyrhythm.start.polyrhythm
+    ? polyrhythm.start.polyrhythm.notes
+    : polyrhythm.start.track.notes;
+  return parentNotes.indexOf(polyrhythm.end) - parentNotes.indexOf(polyrhythm.start) + 1;
+}
+
+
+function flattenCells(cells:CopiedCell[]): (NoteStyle|null)[] {
+  const styles:(NoteStyle|null)[] = [];
+  for (const cell of cells) {
+    if (cell.kind === 'note')
+      styles.push(cell.noteStyle);
+    else
+      styles.push(...flattenCells(cell.cells));
+  }
+  return styles;
+}
+
+
+function blockCells(block:CopiedTrackBlock): CopiedCell[] {
+  if (block.cells)
+    return block.cells;
+  // Blocks built without cells (older callers): flat note cells.
+  return block.noteStyles.map(noteStyle => ({kind: 'note', noteStyle}));
+}
+
+
+// The visible notes a paste wrote to, in block order — including the
+// sub-notes of polyrhythms the paste recreated. Call this AFTER the
+// paste edit so recreated polyrhythms can be found; cells that were
+// clipped at the track ends contribute nothing.
 export function getPastedNotes(arrangement:ArrangementView, anchor:NoteView, blocks:CopiedTrackBlock[]): NoteView[] {
   const anchorNote = resolveMainNote(anchor);
   const anchorTrack = anchorNote.track;
@@ -92,12 +204,23 @@ export function getPastedNotes(arrangement:ArrangementView, anchor:NoteView, blo
     if (!destTrack)
       continue;
 
-    const startIndex = anchorIndex + block.startOffset;
-    for (let i = 0; i < block.noteStyles.length; i++) {
-      const destIndex = startIndex + i;
-      if (destIndex < 0 || destIndex >= destTrack.notes.length)
-        continue; // Clipped: past the start/end of the track
-      pastedNotes.push(destTrack.notes[destIndex]);
+    let cursor = anchorIndex + block.startOffset;
+    for (const cell of blockCells(block)) {
+      const span = cell.kind === 'polyrhythm' ? cell.span : 1;
+      if (cursor >= 0 && cursor + span <= destTrack.notes.length) {
+        if (cell.kind === 'note') {
+          pastedNotes.push(destTrack.notes[cursor]);
+        } else {
+          const recreated = destTrack.polyrhythms.find(polyrhythm =>
+            polyrhythm.start === destTrack.notes[cursor]
+            && polyrhythm.end === destTrack.notes[cursor + span - 1]);
+          if (recreated)
+            pastedNotes.push(...leafNotes(recreated));
+          else
+            pastedNotes.push(...destTrack.notes.slice(cursor, cursor + span));
+        }
+      }
+      cursor += span;
     }
   }
   return pastedNotes;
@@ -105,8 +228,13 @@ export function getPastedNotes(arrangement:ArrangementView, anchor:NoteView, blo
 
 
 // Write the copied blocks at the anchor note. Returns whether anything
-// actually changed, plus the notes written to (for re-selecting them).
-// Only main-track notes are ever written, so polyrhythms are untouched.
+// actually changed, plus the visible notes written to (for re-selecting
+// them). Polyrhythm cells recreate their structure at the destination;
+// any polyrhythm already overlapping the overwritten region is removed
+// first (with its nested polyrhythms), so a paste never leaves a
+// half-overwritten or orphaned polyrhythm behind, and never writes to
+// hidden parent notes. A cell that does not fit entirely within the
+// track is skipped — the track is never extended.
 export function applyPaste(arrangement:ArrangementView, anchor:NoteView, blocks:CopiedTrackBlock[]): {changed:boolean, pastedNotes:NoteView[]} {
   const anchorNote = resolveMainNote(anchor);
   const anchorTrack = anchorNote.track;
@@ -119,27 +247,143 @@ export function applyPaste(arrangement:ArrangementView, anchor:NoteView, blocks:
   const pastedNotes:NoteView[] = [];
 
   for (const block of blocks) {
-    const destTrack = arrangement.tracks[anchorTrackIndex + block.trackOffset];
+    const destTrack = arrangement.tracks[anchorTrackIndex + block.trackOffset] as Track|undefined;
     if (!destTrack)
       continue;
 
-    const startIndex = anchorIndex + block.startOffset;
-    for (let i = 0; i < block.noteStyles.length; i++) {
-      const destIndex = startIndex + i;
-      if (destIndex < 0 || destIndex >= destTrack.notes.length)
-        continue; // Clipped: past the start/end of the track
-
-      // NoteView.noteStyle is read-only; the writable Note is the same
-      // object, as in edit.ts (clearSelection casts the same way).
-      const destNote = destTrack.notes[destIndex] as Note;
-      const noteStyle:NoteStyle|null = block.noteStyles[i];
-      pastedNotes.push(destNote);
-      if (destNote.noteStyle !== noteStyle) {
-        destNote.noteStyle = noteStyle;
-        changed = true;
-      }
-    }
+    const result = pasteCells(destTrack, destTrack.notes, anchorIndex + block.startOffset, blockCells(block));
+    changed = changed || result.changed;
+    pastedNotes.push(...result.pastedNotes);
   }
 
   return {changed, pastedNotes};
+}
+
+
+// Paste cells into a sequence of parent notes (a track's main notes, or
+// a polyrhythm's sub-notes when recreating nested structure).
+function pasteCells(track:Track, parentNotes:Note[], startIndex:number, cells:CopiedCell[]): {changed:boolean, pastedNotes:NoteView[]} {
+  let changed = false;
+  const pastedNotes:NoteView[] = [];
+  let cursor = startIndex;
+
+  for (const cell of cells) {
+    const span = cell.kind === 'polyrhythm' ? cell.span : 1;
+
+    if (span < 1 || (cell.kind === 'polyrhythm' && cell.length < 1)
+        || cursor < 0 || cursor + span > parentNotes.length) {
+      cursor += Math.max(span, 0); // Clipped: does not fit entirely, skip the cell
+      continue;
+    }
+
+    // Remove destination polyrhythms overlapping the region this cell
+    // overwrites, so the pasted content replaces them cleanly.
+    const overlapping = track.polyrhythms.filter(polyrhythm => {
+      if (!parentNotes.includes(polyrhythm.start))
+        return false;
+      const start = parentNotes.indexOf(polyrhythm.start);
+      const end = parentNotes.indexOf(polyrhythm.end);
+      return start <= cursor + span - 1 && end >= cursor;
+    });
+    for (const polyrhythm of overlapping) {
+      removePolyrhythmRecursive(track, polyrhythm);
+      changed = true;
+    }
+
+    if (cell.kind === 'note') {
+      const destNote = parentNotes[cursor];
+      pastedNotes.push(destNote);
+      if (destNote.noteStyle !== cell.noteStyle) {
+        destNote.noteStyle = cell.noteStyle;
+        changed = true;
+      }
+    } else {
+      // The covered parent notes become rests under the new polyrhythm,
+      // so no stale styles reappear if it is later removed.
+      for (let i = cursor; i < cursor + span; i++) {
+        if (parentNotes[i].noteStyle !== null) {
+          parentNotes[i].noteStyle = null;
+          changed = true;
+        }
+      }
+      track.addPolyrhythm(parentNotes[cursor], parentNotes[cursor + span - 1], cell.length);
+      changed = true;
+      const created = track.polyrhythms[track.polyrhythms.length - 1];
+      const inner = pasteCells(track, created.notes, 0, cell.cells);
+      changed = changed || inner.changed;
+      pastedNotes.push(...leafNotes(created));
+    }
+
+    cursor += span;
+  }
+
+  return {changed, pastedNotes};
+}
+
+
+// Remove a polyrhythm and every polyrhythm nested inside it, clearing
+// the parent notes it covered back to rests.
+function removePolyrhythmRecursive(track:Track, polyrhythm:Polyrhythm): void {
+  const nested = track.polyrhythms.filter(candidate => candidate.start.polyrhythm === polyrhythm);
+  for (const child of nested)
+    removePolyrhythmRecursive(track, child);
+
+  const parentNotes = (polyrhythm.start.polyrhythm
+    ? polyrhythm.start.polyrhythm.notes
+    : track.notes) as Note[];
+  const start = parentNotes.indexOf(polyrhythm.start);
+  const end = parentNotes.indexOf(polyrhythm.end);
+  for (let i = start; i <= end; i++)
+    parentNotes[i].noteStyle = null;
+
+  track.removePolyrhythm(polyrhythm);
+}
+
+
+// Cut: erase the selection's note styles AND remove any polyrhythm
+// fully contained in the selection (its region goes back to main-note
+// rests). A partially selected polyrhythm keeps its structure; only
+// the selected sub-notes are erased. Unlike Delete, which only erases
+// styles. Returns whether anything changed.
+export function applyCut(selections:Map<TrackView, {selectedNotes:Set<NoteView>}>): boolean {
+  let changed = false;
+
+  selections.forEach((selection, trackView) => {
+    const track = trackView as Track;
+    const selectedNotes = selection.selectedNotes;
+    if (!selectedNotes.size)
+      return;
+
+    const fullyContained = track.polyrhythms.filter(polyrhythm =>
+      leafNotes(polyrhythm).every(leaf => selectedNotes.has(leaf)));
+    // Only remove the outermost fully-contained ones here; nested ones
+    // are removed recursively with them. A fully-contained polyrhythm
+    // inside a partially selected outer one is removed on its own.
+    const outermost = fullyContained.filter(polyrhythm =>
+      !fullyContained.some(other => other !== polyrhythm && isNestedInside(polyrhythm, other)));
+    for (const polyrhythm of outermost) {
+      removePolyrhythmRecursive(track, polyrhythm);
+      changed = true;
+    }
+
+    selectedNotes.forEach(note => {
+      if (note.noteStyle !== null) {
+        (note as Note).noteStyle = null;
+        changed = true;
+      }
+    });
+  });
+
+  return changed;
+}
+
+
+function isNestedInside(polyrhythm:PolyrhythmView, ancestor:PolyrhythmView): boolean {
+  let parent = polyrhythm.start.polyrhythm;
+  while (parent) {
+    if (parent === ancestor)
+      return true;
+    parent = parent.start.polyrhythm;
+  }
+  return false;
 }

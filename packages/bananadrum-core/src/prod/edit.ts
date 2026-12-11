@@ -1,6 +1,6 @@
-import type { EditCommand, EditCommand_Arrangement, EditCommand_ArrangementAddPolyrhythms, EditCommand_ArrangementAddTrack, EditCommand_ArrangementClear, EditCommand_ArrangementClearSelection, EditCommand_ArrangementPasteSelection, EditCommand_ArrangementRemoveTrack, EditCommand_ArrangementTitle, EditCommand_Note, EditCommand_TimeParams, EditCommand_TimeParamsLength, EditCommand_TimeParamsTempo, EditCommand_TimeParamsTimeSignature, EditCommand_Track, EditCommand_TrackClear, EditCommand_TrackRemovePolyrhythm } from './types/edit_commands';
+import type { EditCommand, EditCommand_Arrangement, EditCommand_ArrangementAddPolyrhythms, EditCommand_ArrangementAddTrack, EditCommand_ArrangementClear, EditCommand_ArrangementClearSelection, EditCommand_ArrangementCutSelection, EditCommand_ArrangementPasteSelection, EditCommand_ArrangementRemoveTrack, EditCommand_ArrangementTitle, EditCommand_Note, EditCommand_TimeParams, EditCommand_TimeParamsLength, EditCommand_TimeParamsTempo, EditCommand_TimeParamsTimeSignature, EditCommand_Track, EditCommand_TrackClear, EditCommand_TrackRemovePolyrhythm } from './types/edit_commands';
 import type { Arrangement, Note, TimeParams, Track } from './types/general';
-import { applyPaste } from './SelectionClipboard.js';
+import { applyCut, applyPaste } from './SelectionClipboard.js';
 
 
 
@@ -75,6 +75,14 @@ function editArrangement(command:EditCommand_Arrangement): boolean {
     });
 
     return changedAnyNotes;
+  }
+
+  const cutSelection = (command as EditCommand_ArrangementCutSelection).cutSelection;
+  if (cutSelection) {
+    // Cut is one edit (one undo step): erase the selected styles and
+    // remove polyrhythms fully contained in the selection. Delete, by
+    // contrast, only erases styles (clearSelection above).
+    return applyCut(cutSelection);
   }
 
   const pasteSelection = (command as EditCommand_ArrangementPasteSelection).pasteSelection;

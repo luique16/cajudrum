@@ -4,7 +4,7 @@ export { getShareLink, getSerialisedArrangementFromParams } from './serialisatio
 export { deserialiseArrangement } from './serialisation/deserialisers.js'
 
 export { createPublisher } from './Publisher.js';
-export { copySelection, applyPaste, getPastedNotes, resolveMainNote } from './SelectionClipboard.js';
+export { copySelection, applyPaste, applyCut, getPastedNotes, resolveMainNote } from './SelectionClipboard.js';
 export type { CopiedSelection, SelectionMap } from './SelectionClipboard.js';
 export { exists, isSameTiming } from './utils.js';
 export { errorLog } from './ErrorLog.js';

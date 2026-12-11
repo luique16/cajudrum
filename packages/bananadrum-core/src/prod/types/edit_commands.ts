@@ -26,17 +26,34 @@ export interface EditCommand_ArrangementClearSelection {
   clearSelection: Map<TrackView, {selectedNotes: Set<NoteView>}>
 }
 
+// One cell of a copied selection, in iterator order. A note cell is a
+// single visible note (null style = rest). A polyrhythm cell is a whole
+// polyrhythm: span is how many parent notes it covers, length is how
+// many sub-notes it has, and cells are its contents in order (nested
+// polyrhythms are polyrhythm cells inside cells). Copying only part of a
+// polyrhythm produces plain note cells for the copied sub-notes instead.
+export type CopiedCell =
+  | {kind: 'note', noteStyle: NoteStyle | null}
+  | {kind: 'polyrhythm', span: number, length: number, cells: CopiedCell[]}
+
 // One track's worth of a copied selection, as produced by copySelection().
 // trackOffset is the track's position relative to the anchor track
 // (0 = the anchor track itself, +1 = the track below it, and so on),
-// startOffset is the position of the first copied note relative to the
-// anchor note within its track, and noteStyles holds the copied styles
-// in track order (null = rest). Only main-track notes are copied;
-// polyrhythm sub-notes are never included (see SelectionClipboard).
+// startOffset is the main-note position of the first copied cell relative
+// to the anchor note, and cells holds the copied cells in order.
+// noteStyles is the flattened list of visible note styles (kept for
+// blocks without polyrhythms / older callers); paste uses cells when
+// present and falls back to noteStyles as flat note cells otherwise.
 export interface CopiedTrackBlock {
   trackOffset: number
   startOffset: number
+  cells?: CopiedCell[]
   noteStyles: (NoteStyle | null)[]
+}
+
+export interface EditCommand_ArrangementCutSelection {
+  arrangement: ArrangementView
+  cutSelection: Map<TrackView, {selectedNotes: Set<NoteView>}>
 }
 
 export interface EditCommand_ArrangementPasteSelection {
@@ -103,6 +120,7 @@ export type EditCommand_Arrangement =
   | EditCommand_ArrangementClear
   | EditCommand_ArrangementClearSelection
   | EditCommand_ArrangementPasteSelection
+  | EditCommand_ArrangementCutSelection
 
 export type EditCommand_Track =
   EditCommand_TrackRemovePolyrhythm
