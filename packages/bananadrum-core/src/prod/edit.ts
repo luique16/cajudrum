@@ -1,5 +1,6 @@
-import type { EditCommand, EditCommand_Arrangement, EditCommand_ArrangementAddPolyrhythms, EditCommand_ArrangementAddTrack, EditCommand_ArrangementClear, EditCommand_ArrangementClearSelection, EditCommand_ArrangementRemoveTrack, EditCommand_ArrangementTitle, EditCommand_Note, EditCommand_TimeParams, EditCommand_TimeParamsLength, EditCommand_TimeParamsTempo, EditCommand_TimeParamsTimeSignature, EditCommand_Track, EditCommand_TrackClear, EditCommand_TrackRemovePolyrhythm } from './types/edit_commands';
+import type { EditCommand, EditCommand_Arrangement, EditCommand_ArrangementAddPolyrhythms, EditCommand_ArrangementAddTrack, EditCommand_ArrangementClear, EditCommand_ArrangementClearSelection, EditCommand_ArrangementPasteSelection, EditCommand_ArrangementRemoveTrack, EditCommand_ArrangementTitle, EditCommand_Note, EditCommand_TimeParams, EditCommand_TimeParamsLength, EditCommand_TimeParamsTempo, EditCommand_TimeParamsTimeSignature, EditCommand_Track, EditCommand_TrackClear, EditCommand_TrackRemovePolyrhythm } from './types/edit_commands';
 import type { Arrangement, Note, TimeParams, Track } from './types/general';
+import { applyPaste } from './SelectionClipboard.js';
 
 
 
@@ -74,6 +75,16 @@ function editArrangement(command:EditCommand_Arrangement): boolean {
     });
 
     return changedAnyNotes;
+  }
+
+  const pasteSelection = (command as EditCommand_ArrangementPasteSelection).pasteSelection;
+  if (pasteSelection) {
+    // Paste goes through the undo stack like every other edit: BananaDrum
+    // snapshots the whole arrangement after the edit, so Ctrl+Z restores
+    // the noteStyles the pasted-over notes had before the paste.
+    // (extractOldValue returns null for this command, which is fine —
+    // the snapshot, not the old value, is what undo restores.)
+    return applyPaste(arrangement, pasteSelection.anchor, pasteSelection.blocks).changed;
   }
 
   const addPolyrhythms = (command as EditCommand_ArrangementAddPolyrhythms).addPolyrhythms;

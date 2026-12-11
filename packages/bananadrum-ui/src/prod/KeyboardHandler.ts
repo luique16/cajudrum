@@ -3,9 +3,15 @@ import { closeAllOverlays } from './components/Overlay.js';
 import type { ModeManager } from './ModeManager.js';
 import type { SelectionManager } from './SelectionManager.js';
 import type { BananaDrum } from 'bananadrum-core/types';
+import { copySelection, getPastedNotes, resolveMainNote, type CopiedSelection } from 'bananadrum-core';
 
 
 export function createKeyboardHandler(eventEngine:EventEngine, bananaDrum:BananaDrum, selectionManager:SelectionManager, modeManager:ModeManager) {
+  // The last block the user copied or cut, or null if nothing has been
+  // copied yet. Lives here (not in the system clipboard): pasting reads
+  // noteStyles straight from it, so it survives the track changing.
+  let clipboard:CopiedSelection|null = null;
+
   window.addEventListener('keydown', event => handleKeyDown(event));
   window.addEventListener('keyup', event => handleKeyUp(event));
 
@@ -32,6 +38,48 @@ export function createKeyboardHandler(eventEngine:EventEngine, bananaDrum:Banana
         if (!(event.target instanceof HTMLInputElement)) {
           bananaDrum.edit({arrangement:bananaDrum.arrangement, clearSelection:selectionManager.selections});
           selectionManager.deselectAll();
+        }
+        break;
+
+      // Copy / Cut / Paste selected blocks of beats.
+      // Ctrl on Windows/Linux, Cmd on Mac — same guard as the other
+      // shortcuts, so typing in inputs (title, tempo, ...) is untouched.
+      // Paste starts at the anchor of the current selection: click a note
+      // where you want the block to land, then paste.
+      case 'c':
+        if ((event.ctrlKey || event.metaKey) && !(event.target instanceof HTMLInputElement)) {
+          const copied = copySelection(selectionManager.selections, selectionManager.getAnchor());
+          if (copied)
+            clipboard = copied; // Nothing selected: keep the old clipboard
+          event.preventDefault();
+        }
+        break;
+      case 'x':
+        if ((event.ctrlKey || event.metaKey) && !(event.target instanceof HTMLInputElement)) {
+          const copied = copySelection(selectionManager.selections, selectionManager.getAnchor());
+          if (copied) {
+            clipboard = copied;
+            // Clearing goes through edit() like Delete does, so the cut is
+            // a single undo step; then the selection is dropped, as with Delete.
+            bananaDrum.edit({arrangement:bananaDrum.arrangement, clearSelection:selectionManager.selections});
+            selectionManager.deselectAll();
+          }
+          event.preventDefault();
+        }
+        break;
+      case 'v':
+        if ((event.ctrlKey || event.metaKey) && !(event.target instanceof HTMLInputElement)) {
+          const anchor = selectionManager.getAnchor();
+          if (clipboard && anchor) {
+            const anchorNote = resolveMainNote(anchor);
+            const pastedNotes = getPastedNotes(bananaDrum.arrangement, anchorNote, clipboard.blocks);
+            bananaDrum.edit({arrangement:bananaDrum.arrangement, pasteSelection:{anchor:anchorNote, blocks:clipboard.blocks}});
+            if (pastedNotes.length)
+              selectionManager.selectNotes(pastedNotes);
+          }
+          // No clipboard yet, or no anchor to paste at: do nothing, and
+          // never paste silently at the start of the track.
+          event.preventDefault();
         }
         break;
 

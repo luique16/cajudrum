@@ -26,6 +26,27 @@ export interface EditCommand_ArrangementClearSelection {
   clearSelection: Map<TrackView, {selectedNotes: Set<NoteView>}>
 }
 
+// One track's worth of a copied selection, as produced by copySelection().
+// trackOffset is the track's position relative to the anchor track
+// (0 = the anchor track itself, +1 = the track below it, and so on),
+// startOffset is the position of the first copied note relative to the
+// anchor note within its track, and noteStyles holds the copied styles
+// in track order (null = rest). Only main-track notes are copied;
+// polyrhythm sub-notes are never included (see SelectionClipboard).
+export interface CopiedTrackBlock {
+  trackOffset: number
+  startOffset: number
+  noteStyles: (NoteStyle | null)[]
+}
+
+export interface EditCommand_ArrangementPasteSelection {
+  arrangement: ArrangementView
+  pasteSelection: {
+    anchor: NoteView
+    blocks: CopiedTrackBlock[]
+  }
+}
+
 export interface EditCommand_ArrangementAddPolyrhythms {
   arrangement: ArrangementView
   addPolyrhythms: {
@@ -81,6 +102,7 @@ export type EditCommand_Arrangement =
   | EditCommand_ArrangementRemoveTrack
   | EditCommand_ArrangementClear
   | EditCommand_ArrangementClearSelection
+  | EditCommand_ArrangementPasteSelection
 
 export type EditCommand_Track =
   EditCommand_TrackRemovePolyrhythm

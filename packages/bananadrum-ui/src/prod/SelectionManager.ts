@@ -7,6 +7,12 @@ export interface SelectionManager extends Subscribable {
   handleMouseDown(note:NoteView)
   handleDragSelect(note:NoteView)
   deselectAll(): void
+  // The note the current selection was started from (the first note the
+  // user clicked). Copy/paste use it as the block's anchor.
+  getAnchor(): NoteView|null
+  // Replace the current selection with exactly these notes, grouped by
+  // track. Used after a paste, to select the region that was pasted.
+  selectNotes(notes:NoteView[]): void
   selections: Map<TrackView, TrackSelection>
 }
 
@@ -25,9 +31,35 @@ export function createSelectionManager(): SelectionManager {
   let lastMouseDownNote:NoteView|null = null; // In select-by-drag mode, this will be the anchor
 
   return {
-    isSelected, handleClick, handleMouseDown, handleDragSelect, deselectAll, selections: trackSelections,
+    isSelected, handleClick, handleMouseDown, handleDragSelect, deselectAll, getAnchor, selectNotes, selections: trackSelections,
     subscribe:publisher.subscribe, unsubscribe:publisher.unsubscribe
   };
+
+
+  function getAnchor(): NoteView|null {
+    return anchor;
+  }
+
+
+  function selectNotes(notes:NoteView[]): void {
+    if (!notes.length)
+      return;
+
+    trackSelections.clear();
+    for (const note of notes) {
+      let trackSelection = trackSelections.get(note.track);
+      if (!trackSelection) {
+        trackSelection = createTrackSelection(note);
+        trackSelections.set(note.track, trackSelection);
+      } else {
+        trackSelection.selectedNotes.add(note);
+        trackSelection.range[1] = note;
+      }
+    }
+    anchor = notes[0];
+    lastClickedNote = notes[0];
+    publisher.publish();
+  }
 
 
   function isSelected(note:NoteView): boolean {
