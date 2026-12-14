@@ -1,5 +1,12 @@
 import type { EventEngine } from 'bananadrum-player/types';
-import { closeAllOverlays } from './components/Overlay.js';
+import { closeAllOverlays, toggleOverlay } from './components/Overlay.js';
+import {
+  beatSaves,
+  beatSavesErrorMessage,
+  BEAT_SAVED_TOAST_EVENT,
+  SAVE_NAME_INPUT_ID,
+  SAVE_WITH_TYPED_NAME_EVENT
+} from './beat-saves.js';
 import type { ModeManager } from './ModeManager.js';
 import type { SelectionManager } from './SelectionManager.js';
 import type { BananaDrum } from 'bananadrum-core/types';
@@ -83,6 +90,41 @@ export function createKeyboardHandler(eventEngine:EventEngine, bananaDrum:Banana
           // No clipboard yet, or no anchor to paste at: do nothing, and
           // never paste silently at the start of the track.
           event.preventDefault();
+        }
+        break;
+
+      // Save the beat to the browser library ("Meus beats").
+      // Ctrl+S / Cmd+S overwrites the save that is open, or opens the
+      // panel when none is; Ctrl+Shift+S always opens the panel
+      // ("save as"). preventDefault always, so the browser's own
+      // save-page dialog never appears — even while typing. Inside
+      // other inputs we otherwise leave typing alone, except the
+      // panel's name field, where Ctrl+S saves with the typed name.
+      case 's':
+      case 'S':
+        if (event.ctrlKey || event.metaKey) {
+          event.preventDefault();
+          const target = event.target as HTMLElement | null;
+          if (target?.id === SAVE_NAME_INPUT_ID && !event.shiftKey) {
+            window.dispatchEvent(new CustomEvent(SAVE_WITH_TYPED_NAME_EVENT));
+          } else if (event.shiftKey) {
+            toggleOverlay('beat_saves', 'show');
+          } else if (!(event.target instanceof HTMLInputElement)) {
+            const result = beatSaves.quickSave(bananaDrum);
+            if (result === null) {
+              toggleOverlay('beat_saves', 'show');
+            } else if (result.ok) {
+              window.dispatchEvent(new CustomEvent(BEAT_SAVED_TOAST_EVENT, {
+                detail: `Salvo! “${result.value.name}” atualizado ✓`
+              }));
+            } else {
+              // Cast: the webapp tsconfig does not narrow this union.
+              const {error} = result as {error:Parameters<typeof beatSavesErrorMessage>[0]};
+              window.dispatchEvent(new CustomEvent(BEAT_SAVED_TOAST_EVENT, {
+                detail: beatSavesErrorMessage(error)
+              }));
+            }
+          }
         }
         break;
 

@@ -76,6 +76,16 @@ export function ArrangementControlsTop(): JSX.Element {
         </div>
         <SmallSpacer />
         <ExpandingSpacer />
+        <button
+          id="beat-saves-button"
+          className="push-button yellow"
+          onClick={() => toggleOverlay('beat_saves', 'show')}
+          title="Meus beats salvos neste navegador (Ctrl+Shift+S)"
+        >
+          <span>Meus beats</span>
+          <span className="beat-saves-button-icon" aria-hidden="true">💾</span>
+        </button>
+        <SmallSpacer />
         <ShareButton />
         <Overlay name="selection_controls">
           <SelectionControls />

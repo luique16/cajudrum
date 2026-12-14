@@ -152,6 +152,68 @@ cut). `npm test` and `npm run build` pass, ESLint clean on the changed
 files, `tsc` clean for bananadrum-core; the pre-existing typecheck
 failures elsewhere are unchanged.
 
+## Meus beats — named saves in the browser (2026-12-14, at Quito's request)
+
+A library of named beats kept in the browser, separate from
+session-recovery's single autosaved beat and from share links (both
+unchanged). The panel is in PT-BR on purpose — it is Quito's own
+feature, in his language; the rest of the UI stays upstream English.
+
+- **Storage:** one versioned localStorage key, `cajudrum.saves.v1`,
+  holding `{version: 1, saves: [{id, name, createdAt, updatedAt,
+  snapshot}]}` where `snapshot` is the usual `ArrangementSnapshot`.
+  The currently open save's id is remembered under
+  `cajudrum.saves.activeId.v1`. Saves live only in that browser:
+  clearing site data deletes them, and the Share button remains the
+  way to send a beat to someone. Export/import of a JSON backup
+  (`cajudrum-meus-beats.json`) is in the panel footer; importing merges
+  and never overwrites existing saves (colliding ids get fresh ones).
+- **Data layer:** `packages/bananadrum-core/src/prod/BeatSaves.ts`
+  (`createBeatSavesStore`, exported from core `index.ts`), with
+  injectable storage for tests. Defensive by design: corrupted JSON or
+  an unexpected shape reads back as an empty library, individually
+  broken saves are skipped, snapshots are validated before writing,
+  and a full quota returns a `storage-full` result the UI shows as a
+  friendly message — existing saves are never lost to a failed write.
+- **Loading is undoable:** new `loadSnapshot` edit command
+  (`types/edit_commands.ts`, handled in `edit.ts` via
+  `applyArrangementSnapshot`), so loading goes through
+  `bananaDrum.edit()` and lands on the undo stack — Ctrl+Z after
+  loading brings the previous beat back (notes, tracks, polyrhythms,
+  tempo; title is the exception, undo/redo ignore title by design).
+  Loading the beat that is already open adds no undo entry. Session
+  autosave and the tab title follow via `topics.currentState` as usual.
+- **UI:** "Meus beats" button next to Share in the top controls opens
+  the `beat_saves` overlay
+  (`packages/bananadrum-ui/src/prod/components/BeatSavesPanel.tsx`,
+  manager in `packages/bananadrum-ui/src/prod/beat-saves.ts`, styles in
+  `www/style.css`). Name field (defaults to the beat title, or
+  "Beat N") + "Salvar beat atual"; cards newest-first with a
+  tracks × steps mini-preview (coloured dots in the instrument colour
+  groups, squeezed/sampled for long beats), name, PT-BR date, and
+  BPM/bars/tracks metadata; per-card Carregar / Sobrescrever /
+  Renomear (inline) / Duplicar / Excluir, with inline confirmation for
+  overwrite and delete (no `window.confirm`/`alert`/`prompt`); search
+  by name; empty state; the open save is badged "aberto agora", with a
+  "● alterações não salvas" indicator when the open beat has been
+  edited since saving/loading (snapshot comparison). Escape and the
+  ✕ button close the panel. Inputs stop keydowns reaching the global
+  handler (space = play/pause etc.), except Ctrl+S and Escape.
+- **Shortcuts:** Ctrl+S / Cmd+S overwrites the open save (with a toast
+  confirmation) or opens the panel when none is open; inside the
+  panel's name field it saves with the typed name. Ctrl+Shift+S always
+  opens the panel ("save as"). `preventDefault()` always, so the
+  browser's save-page dialog never appears.
+- **Tests:** `packages/bananadrum-core/src/test/unit/BeatSaves.test.ts`
+  (14 tests, in-memory storage): save/list ordering, clone isolation,
+  overwrite keeps id/createdAt, rename, duplicate naming, delete,
+  corrupted JSON, broken entries skipped, quota-full keeps existing
+  saves, invalid snapshot rejected, export/import merge, no-storage,
+  and load-is-undoable (undo/redo around a load with a polyrhythm,
+  no-op load adds no undo entry). `npm test` and `npm run build` pass,
+  ESLint clean on the changed files, no new typecheck errors (the 3
+  pre-existing webapp ones are unchanged).
+
 ## What was intentionally NOT changed
 
 - Internal workspace/package names (`bananadrum-*`) — renaming breaks the build.

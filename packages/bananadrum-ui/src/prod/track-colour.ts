@@ -17,6 +17,14 @@ export function getTrackColour(track:TrackView): string {
 }
 
 
+// The representative colour of a colour group, for places that only
+// know an instrument's group (e.g. the mini-preview in Meus beats,
+// where there is no live Track to ask getTrackColour about).
+export function getColourGroupColour(colourGroup:string): string {
+  return allColours[colourGroup]?.[0] ?? 'hsl(0, 0%, 45%)';
+}
+
+
 // We have certain color categories that instruments fall into
 // And an inverted colour for selections
 const allColours: {[colourName:string]:string[]} = {

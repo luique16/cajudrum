@@ -843,3 +843,319 @@ button.anchor-button:hover {
   text-decoration: underline;
   color: var(--a-color-hover);
 }
+
+/* =============================================================== */
+/*                 Meus beats (saves no navegador)                 */
+/* =============================================================== */
+
+#beat-saves-button .beat-saves-button-icon {
+  display: none;
+}
+
+@media only screen and (max-width: 600px) {
+  #beat-saves-button span:first-child {
+    display: none;
+  }
+
+  #beat-saves-button .beat-saves-button-icon {
+    display: inline-block;
+  }
+}
+
+.beat-saves-panel {
+  max-width: 760pt;
+  margin: 0 auto;
+  padding: 22pt 20pt 30pt;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.beat-saves-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12pt;
+}
+
+.beat-saves-header h2 {
+  margin: 0;
+  font-size: 24pt;
+  font-weight: 800;
+  color: var(--yellow);
+}
+
+.beat-saves-subtitle {
+  margin: 4pt 0 0;
+  color: var(--dark-gray);
+}
+
+.beat-saves-close {
+  flex-shrink: 0;
+  width: 30pt;
+  height: 30pt;
+  padding: 0;
+  line-height: 1;
+}
+
+.beat-saves-new {
+  margin-top: 16pt;
+  padding: 14pt;
+  background: linear-gradient(135deg, #FFF3E8, #FFE9E4);
+  border: 1.5pt solid var(--lighter-yellow);
+  border-radius: 16pt;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .06), 0 10px 24px rgba(217, 56, 43, .08);
+}
+
+.beat-saves-new label {
+  font-weight: 800;
+  display: block;
+  margin-bottom: 8pt;
+}
+
+.beat-saves-new-row {
+  display: flex;
+  gap: 8pt;
+  flex-wrap: wrap;
+}
+
+.beat-saves-new-row input,
+.beat-saves-search,
+.beat-save-rename input {
+  font-family: inherit;
+  font-size: 12pt;
+  height: unset;
+  padding: 8pt 12pt;
+  border: 1.5pt solid var(--lighter-gray);
+  border-radius: 999pt;
+  background: white;
+  color: var(--darkest-gray);
+  box-sizing: border-box;
+}
+
+.beat-saves-new-row input {
+  flex: 1 1 200pt;
+}
+
+.beat-saves-new-row input:focus,
+.beat-saves-search:focus,
+.beat-save-rename input:focus {
+  outline: 2px solid var(--light-yellow);
+  outline-offset: 1px;
+  border-color: var(--light-yellow);
+}
+
+.beat-saves-active-note {
+  margin: 10pt 0 0;
+  color: var(--dark-gray);
+  font-size: 10.5pt;
+}
+
+.beat-saves-feedback {
+  margin: 14pt 0 0;
+  padding: 10pt 14pt;
+  border-radius: 12pt;
+  font-weight: 700;
+}
+
+.beat-saves-feedback.success {
+  background: #E7F3E3;
+  color: var(--darker-green);
+  border: 1.5pt solid var(--lighter-green);
+}
+
+.beat-saves-feedback.error {
+  background: #FDECEA;
+  color: #8C1D12;
+  border: 1.5pt solid var(--lighter-yellow);
+}
+
+.beat-saves-search {
+  width: 100%;
+  margin-top: 16pt;
+}
+
+.beat-saves-list {
+  margin-top: 14pt;
+  display: flex;
+  flex-direction: column;
+  gap: 10pt;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding: 2pt;
+}
+
+.beat-saves-empty {
+  text-align: center;
+  padding: 30pt 16pt;
+  color: var(--dark-gray);
+  background: var(--lightest-gray);
+  border: 1.5pt dashed var(--light-gray);
+  border-radius: 16pt;
+  font-weight: 700;
+}
+
+.beat-saves-empty-icon {
+  font-size: 30pt;
+  margin: 0 0 6pt;
+}
+
+.beat-save-card {
+  display: flex;
+  gap: 14pt;
+  align-items: stretch;
+  padding: 12pt;
+  background: white;
+  border: 1.5pt solid var(--lightest-gray);
+  border-radius: 16pt;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .07), 0 8px 20px rgba(0, 0, 0, .05);
+}
+
+.beat-save-card.active {
+  border-color: var(--green);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .07), 0 8px 20px rgba(62, 122, 58, .16);
+}
+
+.beat-mini-preview {
+  flex: 0 0 150pt;
+  display: grid;
+  align-content: center;
+  gap: 2.5pt;
+  padding: 8pt;
+  background: #FFF9F2;
+  border: 1pt solid #F6E3D3;
+  border-radius: 12pt;
+  box-sizing: border-box;
+}
+
+.beat-mini-dot {
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 3pt;
+  border-radius: 50%;
+  background: #EBE2D8;
+}
+
+.beat-mini-dot.sounds {
+  box-shadow: 0 0 0 0.5pt rgba(0, 0, 0, .08);
+}
+
+.beat-save-card-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.beat-save-card-main h3 {
+  margin: 0;
+  font-size: 15pt;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.beat-save-badge {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 8pt;
+  padding: 1.5pt 8pt;
+  border-radius: 999pt;
+  background: var(--green);
+  color: white;
+  font-size: 8.5pt;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+
+.beat-save-meta,
+.beat-save-date {
+  margin: 3pt 0 0;
+  color: var(--dark-gray);
+  font-size: 10.5pt;
+}
+
+.beat-save-dirty {
+  margin: 4pt 0 0;
+  color: var(--yellow);
+  font-weight: 800;
+  font-size: 10.5pt;
+}
+
+.beat-save-actions,
+.beat-save-confirm,
+.beat-save-rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6pt;
+  align-items: center;
+  margin-top: 10pt;
+}
+
+.beat-save-confirm {
+  padding: 8pt 10pt;
+  background: #FFF3E8;
+  border: 1.5pt solid var(--lighter-yellow);
+  border-radius: 12pt;
+  font-weight: 700;
+}
+
+.beat-save-rename input {
+  flex: 1 1 140pt;
+  padding: 5pt 10pt;
+  font-size: 11pt;
+}
+
+.beat-saves-footer {
+  margin-top: 18pt;
+  color: var(--dark-gray);
+  font-size: 10.5pt;
+}
+
+.beat-saves-backup {
+  display: flex;
+  gap: 6pt;
+  flex-wrap: wrap;
+  margin-bottom: 8pt;
+}
+
+.beat-saves-import {
+  cursor: pointer;
+}
+
+.beat-saves-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 34pt;
+  transform: translateX(-50%);
+  z-index: 2000;
+  max-width: min(92vw, 420pt);
+  padding: 9pt 16pt;
+  border-radius: 999pt;
+  background: var(--darker-green);
+  color: white;
+  font-weight: 800;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+  text-align: center;
+}
+
+@media only screen and (max-width: 600px) {
+  .beat-saves-panel {
+    padding: 16pt 12pt 24pt;
+  }
+
+  .beat-save-card {
+    flex-direction: column;
+    gap: 10pt;
+  }
+
+  .beat-mini-preview {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .beat-saves-list {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .beat-saves-new-row button {
+    width: 100%;
+  }
+}

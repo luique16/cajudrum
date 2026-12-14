@@ -1,0 +1,359 @@
+// This import must stay first: it installs the AudioContext/fetch mocks
+// that Library/loadAudio need when BananaDrum is imported below.
+import '../lib/set-global-mocks.js';
+
+import { describe, it, assert, beforeEach } from 'vitest';
+import {
+  BEAT_SAVES_STORAGE_KEY,
+  createBeatSavesStore,
+  isValidArrangementSnapshot,
+  type BeatSaveStorage,
+  type BeatSavesStore
+} from '../../prod/BeatSaves.js';
+import { createBananaDrum } from '../../prod/BananaDrum.js';
+import { getLibrary } from '../../prod/Library.js';
+import type { ArrangementSnapshot } from '../../prod/types/snapshots.js';
+
+
+// In-memory storage with an optional quota, so the "storage full" path
+// can be tested without a browser.
+class MemoryStorage implements BeatSaveStorage {
+  private data = new Map<string, string>();
+  maxBytes = Infinity;
+
+  getItem(key:string): string | null {
+    return this.data.get(key) ?? null;
+  }
+
+  setItem(key:string, value:string): void {
+    if (value.length > this.maxBytes) {
+      const error = new Error('QuotaExceededError');
+      error.name = 'QuotaExceededError';
+      throw error;
+    }
+    this.data.set(key, value);
+  }
+
+  removeItem(key:string): void {
+    this.data.delete(key);
+  }
+}
+
+
+function makeSnapshot(title:string, tempo = 120, firstNote = '1'): ArrangementSnapshot {
+  return {
+    title,
+    timeParams: {timeSignature: '4/4', tempo, length: 1, pulse: '1/4', stepResolution: 16},
+    tracks: [{
+      id: 1,
+      instrumentId: 'test-inst',
+      notes: [firstNote, '0', '2', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
+      polyrhythms: []
+    }]
+  };
+}
+
+
+let storage: MemoryStorage;
+let clock: number;
+let idCounter: number;
+let store: BeatSavesStore;
+
+function setupStore(): void {
+  storage = new MemoryStorage();
+  clock = 1_000;
+  idCounter = 0;
+  store = createBeatSavesStore(storage, () => clock, () => `save-${++idCounter}`);
+}
+
+
+describe('BeatSaves: named beat library in browser storage', function() {
+
+  beforeEach(setupStore);
+
+  it('saves and lists beats, most recently updated first', () => {
+    const first = store.create('Primeiro', makeSnapshot('Primeiro'));
+    clock = 2_000;
+    const second = store.create('Segundo', makeSnapshot('Segundo'));
+    assert.isTrue(first.ok && second.ok);
+    if (!first.ok || !second.ok) return;
+
+    const saves = store.list();
+    assert.deepEqual(saves.map(save => save.name), ['Segundo', 'Primeiro']);
+    assert.equal(saves[1].createdAt, 1_000);
+    assert.equal(saves[1].updatedAt, 1_000);
+    assert.equal(store.get(first.value.id)?.name, 'Primeiro');
+    assert.isNull(store.get('nope'));
+
+    // The on-disk shape is the versioned envelope.
+    const raw = JSON.parse(storage.getItem(BEAT_SAVES_STORAGE_KEY));
+    assert.equal(raw.version, 1);
+    assert.lengthOf(raw.saves, 2);
+  });
+
+  it('returned saves are clones: mutating them does not touch storage', () => {
+    const created = store.create('Original', makeSnapshot('Original'));
+    assert.isTrue(created.ok);
+    if (!created.ok) return;
+    created.value.name = 'Mexido';
+    created.value.snapshot.tracks[0].notes[0] = '9';
+    const listed = store.list();
+    assert.equal(listed[0].name, 'Original');
+    assert.equal(listed[0].snapshot.tracks[0].notes[0], '1');
+  });
+
+  it('overwrite keeps id and createdAt, bumps updatedAt, replaces the beat', () => {
+    const created = store.create('Beat', makeSnapshot('Beat', 120));
+    assert.isTrue(created.ok);
+    if (!created.ok) return;
+
+    clock = 5_000;
+    const overwritten = store.overwrite(created.value.id, makeSnapshot('Beat', 90, '2'));
+    assert.isTrue(overwritten.ok);
+    if (!overwritten.ok) return;
+    assert.equal(overwritten.value.id, created.value.id);
+    assert.equal(overwritten.value.createdAt, 1_000);
+    assert.equal(overwritten.value.updatedAt, 5_000);
+    assert.equal(overwritten.value.snapshot.timeParams.tempo, 90);
+    assert.equal(store.get(created.value.id)?.snapshot.tracks[0].notes[0], '2');
+
+    const missing = store.overwrite('nope', makeSnapshot('X'));
+    assert.isFalse(missing.ok);
+    if (!missing.ok) assert.equal(missing.error, 'not-found');
+  });
+
+  it('renames a save and keeps the snapshot title in step', () => {
+    const created = store.create('Antes', makeSnapshot('Antes'));
+    assert.isTrue(created.ok);
+    if (!created.ok) return;
+
+    clock = 3_000;
+    const renamed = store.rename(created.value.id, '  Depois  ');
+    assert.isTrue(renamed.ok);
+    if (!renamed.ok) return;
+    assert.equal(renamed.value.name, 'Depois');
+    assert.equal(renamed.value.snapshot.title, 'Depois');
+    assert.equal(renamed.value.updatedAt, 3_000);
+
+    // Empty names fall back instead of saving a blank card.
+    const blank = store.rename(created.value.id, '   ');
+    assert.isTrue(blank.ok);
+    if (blank.ok) assert.equal(blank.value.name, 'Beat sem nome');
+  });
+
+  it('duplicates with a fresh id and a (cópia) name', () => {
+    const created = store.create('Samba', makeSnapshot('Samba'));
+    assert.isTrue(created.ok);
+    if (!created.ok) return;
+
+    clock = 2_000;
+    const copy = store.duplicate(created.value.id);
+    assert.isTrue(copy.ok);
+    if (!copy.ok) return;
+    assert.notEqual(copy.value.id, created.value.id);
+    assert.equal(copy.value.name, 'Samba (cópia)');
+    assert.equal(copy.value.snapshot.title, 'Samba (cópia)');
+    assert.deepEqual(copy.value.snapshot.tracks, created.value.snapshot.tracks);
+
+    const copy2 = store.duplicate(created.value.id);
+    assert.isTrue(copy2.ok);
+    if (copy2.ok) assert.equal(copy2.value.name, 'Samba (cópia 2)');
+    assert.lengthOf(store.list(), 3);
+  });
+
+  it('deletes a save', () => {
+    const created = store.create('Apagar', makeSnapshot('Apagar'));
+    assert.isTrue(created.ok);
+    if (!created.ok) return;
+    const removed = store.remove(created.value.id);
+    assert.isTrue(removed.ok);
+    assert.lengthOf(store.list(), 0);
+    const again = store.remove(created.value.id);
+    assert.isFalse(again.ok);
+  });
+
+  it('corrupted JSON reads back as an empty library, never a crash', () => {
+    storage.setItem(BEAT_SAVES_STORAGE_KEY, '{not json!!');
+    assert.deepEqual(store.list(), []);
+    // And the library is usable again straight away.
+    const created = store.create('Novo', makeSnapshot('Novo'));
+    assert.isTrue(created.ok);
+    assert.lengthOf(store.list(), 1);
+  });
+
+  it('unexpected shapes and broken entries are skipped, intact saves survive', () => {
+    storage.setItem(BEAT_SAVES_STORAGE_KEY, JSON.stringify({version: 99, saves: 'nope'}));
+    assert.deepEqual(store.list(), []);
+
+    storage.setItem(BEAT_SAVES_STORAGE_KEY, JSON.stringify({
+      version: 1,
+      saves: [
+        {id: 'good', name: 'Bom', createdAt: 1, updatedAt: 2, snapshot: makeSnapshot('Bom')},
+        {id: 'bad-snapshot', name: 'Ruim', createdAt: 1, updatedAt: 3, snapshot: {title: 42}},
+        {name: 'Sem id', snapshot: makeSnapshot('Sem id')},
+        'garbage',
+        {id: 'good', name: 'Duplicado', createdAt: 1, updatedAt: 4, snapshot: makeSnapshot('Duplicado')}
+      ]
+    }));
+    const saves = store.list();
+    assert.lengthOf(saves, 1);
+    assert.equal(saves[0].name, 'Bom');
+  });
+
+  it('a full quota returns an error and keeps the existing saves', () => {
+    const created = store.create('Guardado', makeSnapshot('Guardado'));
+    assert.isTrue(created.ok);
+    if (!created.ok) return;
+
+    // Shrink the quota below what the library already occupies.
+    storage.maxBytes = 10;
+    const failed = store.create('Não cabe', makeSnapshot('Não cabe'));
+    assert.isFalse(failed.ok);
+    if (!failed.ok) assert.equal(failed.error, 'storage-full');
+
+    const failedOverwrite = store.overwrite(created.value.id, makeSnapshot('Guardado', 60));
+    assert.isFalse(failedOverwrite.ok);
+
+    // The save that was already there is untouched.
+    storage.maxBytes = Infinity;
+    const saves = store.list();
+    assert.lengthOf(saves, 1);
+    assert.equal(saves[0].name, 'Guardado');
+    assert.equal(saves[0].snapshot.timeParams.tempo, 120);
+  });
+
+  it('invalid snapshots are rejected before anything is written', () => {
+    const invalid = {title: 'X'} as unknown as ArrangementSnapshot;
+    const result = store.create('X', invalid);
+    assert.isFalse(result.ok);
+    if (!result.ok) assert.equal(result.error, 'invalid-snapshot');
+    assert.isNull(storage.getItem(BEAT_SAVES_STORAGE_KEY));
+    assert.isFalse(isValidArrangementSnapshot(null));
+    assert.isFalse(isValidArrangementSnapshot({...makeSnapshot('X'), tracks: 'nope'}));
+    assert.isTrue(isValidArrangementSnapshot(makeSnapshot('X')));
+  });
+
+  it('exports and imports the library, merging without overwriting', () => {
+    store.create('Um', makeSnapshot('Um'));
+    clock = 2_000;
+    store.create('Dois', makeSnapshot('Dois', 140));
+    const exported = store.exportJson();
+
+    // Import into a fresh library.
+    const otherStorage = new MemoryStorage();
+    let otherIds = 100;
+    const other = createBeatSavesStore(otherStorage, () => clock, () => `other-${++otherIds}`);
+    const imported = other.importJson(exported);
+    assert.isTrue(imported.ok);
+    if (imported.ok) assert.deepEqual(imported.value, {imported: 2, skipped: 0});
+    assert.deepEqual(other.list().map(save => save.name), ['Dois', 'Um']);
+
+    // Importing the same file again duplicates with fresh ids instead
+    // of overwriting the saves that are already there.
+    const again = other.importJson(exported);
+    assert.isTrue(again.ok);
+    assert.lengthOf(other.list(), 4);
+    const ids = other.list().map(save => save.id);
+    assert.equal(new Set(ids).size, 4);
+
+    // Garbage in, error out, library untouched.
+    const garbage = other.importJson('{{{');
+    assert.isFalse(garbage.ok);
+    assert.lengthOf(other.list(), 4);
+  });
+
+  it('works with no storage at all (blocked localStorage)', () => {
+    const noStorage = createBeatSavesStore(null);
+    assert.deepEqual(noStorage.list(), []);
+    const result = noStorage.create('X', makeSnapshot('X'));
+    assert.isFalse(result.ok);
+    if (!result.ok) assert.equal(result.error, 'storage-unavailable');
+  });
+});
+
+
+describe('BeatSaves: loading a save is undoable', function() {
+
+  it('loadSnapshot replaces the beat; undo brings the previous one back; redo reapplies', () => {
+    const library = getLibrary();
+    library.load([{
+      id: 'saves-test-inst',
+      displayOrder: 0,
+      displayName: 'Saves Test',
+      icon: '',
+      colourGroup: 'blue',
+      packedNoteStyles: [
+        {id: '1', file: 'one.mp3', symbol: {string: '1'}},
+        {id: '2', file: 'two.mp3', symbol: {string: '2'}}
+      ]
+    }]);
+
+    const snapshotA: ArrangementSnapshot = {
+      title: 'Beat A',
+      timeParams: {timeSignature: '4/4', tempo: 120, length: 1, pulse: '1/4', stepResolution: 16},
+      tracks: [{
+        id: 1, instrumentId: 'saves-test-inst',
+        notes: ['1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
+        polyrhythms: []
+      }]
+    };
+    // Beat B: different tempo, different notes, and a polyrhythm.
+    const snapshotB: ArrangementSnapshot = {
+      title: 'Beat B',
+      timeParams: {timeSignature: '4/4', tempo: 90, length: 1, pulse: '1/4', stepResolution: 16},
+      tracks: [{
+        id: 1, instrumentId: 'saves-test-inst',
+        notes: ['0', '2', '0', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
+        polyrhythms: [{id: 77, start: 1, end: 3, length: 3}]
+      }]
+    };
+
+    const bananaDrum = createBananaDrum(library, snapshotA);
+    const track = () => bananaDrum.arrangement.tracks[0];
+    const visibleIds = () => [...track().getNoteIterator()].map(note => note.noteStyle?.id ?? null);
+
+    assert.equal(bananaDrum.arrangement.timeParams.tempo, 120);
+    assert.deepEqual(visibleIds().slice(0, 4), ['1', null, null, null]);
+
+    bananaDrum.edit({arrangement: bananaDrum.arrangement, loadSnapshot: snapshotB});
+    assert.equal(bananaDrum.arrangement.timeParams.tempo, 90);
+    assert.equal(bananaDrum.arrangement.title, 'Beat B');
+    assert.lengthOf(track().polyrhythms, 1);
+    assert.deepEqual(visibleIds().slice(0, 4), [null, '2', null, '1']);
+
+    bananaDrum.undo();
+    assert.equal(bananaDrum.arrangement.timeParams.tempo, 120);
+    assert.lengthOf(track().polyrhythms, 0);
+    assert.deepEqual(visibleIds().slice(0, 4), ['1', null, null, null]);
+
+    bananaDrum.redo();
+    assert.equal(bananaDrum.arrangement.timeParams.tempo, 90);
+    assert.lengthOf(track().polyrhythms, 1);
+    assert.deepEqual(visibleIds().slice(0, 4), [null, '2', null, '1']);
+  });
+
+  it('loading the beat that is already open adds no undo entry', () => {
+    const library = getLibrary();
+    library.load([{
+      id: 'saves-test-inst-2',
+      displayOrder: 0,
+      displayName: 'Saves Test 2',
+      icon: '',
+      colourGroup: 'blue',
+      packedNoteStyles: [{id: '1', file: 'one.mp3', symbol: {string: '1'}}]
+    }]);
+    const snapshot: ArrangementSnapshot = {
+      title: 'Mesmo beat',
+      timeParams: {timeSignature: '4/4', tempo: 120, length: 1, pulse: '1/4', stepResolution: 16},
+      tracks: [{
+        id: 1, instrumentId: 'saves-test-inst-2',
+        notes: ['1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
+        polyrhythms: []
+      }]
+    };
+    const bananaDrum = createBananaDrum(library, snapshot);
+    assert.isFalse(bananaDrum.canUndo);
+    bananaDrum.edit({arrangement: bananaDrum.arrangement, loadSnapshot: snapshot});
+    assert.isFalse(bananaDrum.canUndo);
+  });
+});

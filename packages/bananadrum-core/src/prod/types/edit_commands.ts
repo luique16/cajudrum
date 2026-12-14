@@ -1,4 +1,5 @@
 import type { ArrangementView, Instrument, NoteStyle, NoteView, PolyrhythmView, TimeParamsView, TrackView } from './general'
+import type { ArrangementSnapshot } from './snapshots'
 
 
 export interface EditCommand_ArrangementTitle {
@@ -64,6 +65,14 @@ export interface EditCommand_ArrangementPasteSelection {
   }
 }
 
+// Load a whole saved beat (from the beat-saves library) into the
+// arrangement. Goes through edit() like every other change, so it lands
+// on the undo stack: Ctrl+Z after loading brings the previous beat back.
+export interface EditCommand_ArrangementLoadSnapshot {
+  arrangement: ArrangementView
+  loadSnapshot: ArrangementSnapshot
+}
+
 export interface EditCommand_ArrangementAddPolyrhythms {
   arrangement: ArrangementView
   addPolyrhythms: {
@@ -121,6 +130,7 @@ export type EditCommand_Arrangement =
   | EditCommand_ArrangementClearSelection
   | EditCommand_ArrangementPasteSelection
   | EditCommand_ArrangementCutSelection
+  | EditCommand_ArrangementLoadSnapshot
 
 export type EditCommand_Track =
   EditCommand_TrackRemovePolyrhythm

@@ -1,6 +1,8 @@
-import type { EditCommand, EditCommand_Arrangement, EditCommand_ArrangementAddPolyrhythms, EditCommand_ArrangementAddTrack, EditCommand_ArrangementClear, EditCommand_ArrangementClearSelection, EditCommand_ArrangementCutSelection, EditCommand_ArrangementPasteSelection, EditCommand_ArrangementRemoveTrack, EditCommand_ArrangementTitle, EditCommand_Note, EditCommand_TimeParams, EditCommand_TimeParamsLength, EditCommand_TimeParamsTempo, EditCommand_TimeParamsTimeSignature, EditCommand_Track, EditCommand_TrackClear, EditCommand_TrackRemovePolyrhythm } from './types/edit_commands';
+import type { EditCommand, EditCommand_Arrangement, EditCommand_ArrangementAddPolyrhythms, EditCommand_ArrangementAddTrack, EditCommand_ArrangementClear, EditCommand_ArrangementClearSelection, EditCommand_ArrangementCutSelection, EditCommand_ArrangementLoadSnapshot, EditCommand_ArrangementPasteSelection, EditCommand_ArrangementRemoveTrack, EditCommand_ArrangementTitle, EditCommand_Note, EditCommand_TimeParams, EditCommand_TimeParamsLength, EditCommand_TimeParamsTempo, EditCommand_TimeParamsTimeSignature, EditCommand_Track, EditCommand_TrackClear, EditCommand_TrackRemovePolyrhythm } from './types/edit_commands';
 import type { Arrangement, Note, TimeParams, Track } from './types/general';
 import { applyCut, applyPaste } from './SelectionClipboard.js';
+import { applyArrangementSnapshot } from './serialisation/snapshot_appliers.js';
+import { getArrangementSnapshot } from './serialisation/snapshots.js';
 
 
 
@@ -93,6 +95,21 @@ function editArrangement(command:EditCommand_Arrangement): boolean {
     // (extractOldValue returns null for this command, which is fine —
     // the snapshot, not the old value, is what undo restores.)
     return applyPaste(arrangement, pasteSelection.anchor, pasteSelection.blocks).changed;
+  }
+
+  const loadSnapshot = (command as EditCommand_ArrangementLoadSnapshot).loadSnapshot;
+  if (loadSnapshot) {
+    // Loading a saved beat is one undoable edit: BananaDrum snapshots
+    // the arrangement after the edit, so Ctrl+Z restores the beat that
+    // was open before the load (notes, tracks, polyrhythms, tempo).
+    // Title is the one exception — undo/redo ignore title by design,
+    // so the loaded beat's title stays until the user changes it.
+    // Loading the beat that is already open changes nothing and must
+    // not add a no-op entry to the undo stack.
+    if (JSON.stringify(getArrangementSnapshot(arrangement)) === JSON.stringify(loadSnapshot))
+      return false;
+    applyArrangementSnapshot(arrangement, loadSnapshot);
+    return true;
   }
 
   const addPolyrhythms = (command as EditCommand_ArrangementAddPolyrhythms).addPolyrhythms;

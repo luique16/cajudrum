@@ -4,6 +4,7 @@ import { createPublisher } from 'bananadrum-core';
 import { TrackViewer } from '../track/TrackViewer.js';
 import { Scrollbar } from '../Scrollbar.js';
 import { Share } from '../Share.js';
+import { BeatSavesPanel, BeatSavesToast } from '../BeatSavesPanel.js';
 import { InstrumentBrowser } from '../InstrumentBrowser.js';
 import { Overlay, toggleOverlay } from '../Overlay.js';
 import { useState, useEffect, createContext, useRef, useContext, type TouchEvent, type Dispatch, type SetStateAction } from 'react';
@@ -92,6 +93,10 @@ export function ArrangementViewer({arrangementPlayer}:{arrangementPlayer:Arrange
         <Overlay name="share">
           <Share />
         </Overlay>
+        <Overlay name="beat_saves">
+          <BeatSavesPanel />
+        </Overlay>
+        <BeatSavesToast />
       </div>
     </NoteWidthContext.Provider>
     </ArrangementPlayerContext.Provider>
