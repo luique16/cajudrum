@@ -11,7 +11,6 @@ import { SmallSpacer } from "../SmallSpacer";
 import { ArrangementPlayerContext } from "./ArrangementViewer";
 import { TimeControls } from "./TimeControls";
 import { ArrangementTitle } from "./ArrangementTitle";
-import { useStateSubscription } from "../../hooks/useStateSubscription";
 import { UndoRedo } from './UndoRedo';
 
 
@@ -29,9 +28,9 @@ export function ArrangementControlsTop(): JSX.Element {
   useSubscription(selectionManager, () => toggleOverlay('selection_controls', selectionManager.selections.size ? 'show' : 'hide'));
 
   const [editingTitle, setEditingTitle] = useState(false);
-  const title = useStateSubscription(arrangement, (arrangement:ArrangementView) => arrangement.title);
-  const titleVisible = title || editingTitle;
 
+  // The click that ends an edit (blur) must not immediately reopen it
+  // now that the title itself is the rename control.
   const justFinishedEditingTitle = useRef(false);
   const onEditEnd = useCallback(() => {
     setEditingTitle(false);
@@ -39,16 +38,14 @@ export function ArrangementControlsTop(): JSX.Element {
     setTimeout(() => justFinishedEditingTitle.current = false, 100);
   }, []);
 
-  const onClickEditTitle = useCallback(() => {
+  const onEditStart = useCallback(() => {
     if (!justFinishedEditingTitle.current)
       setEditingTitle(true);
   }, []);
 
   return (
     <>
-      <div className={titleVisible ? '' : 'hidden'}>
-        <ArrangementTitle editMode={editingTitle} onEditEnd={onEditEnd} />
-      </div>
+      <ArrangementTitle editMode={editingTitle} onEditStart={onEditStart} onEditEnd={onEditEnd} />
       <div className="arrangement-controls arrangement-controls-top overlay-wrapper">
         {
           playing ? (
@@ -65,13 +62,6 @@ export function ArrangementControlsTop(): JSX.Element {
         <TimeControls arrangement={arrangement} />
         <SmallSpacer />
         <div className='other-controls-wrapper'>
-          <button
-            className="push-button medium gray edit-title-button"
-            onClick={onClickEditTitle}
-            >
-            T&nbsp;<img src="images/icons/pencil_white.svg" style={{height:'0.78em'}} />
-          </button>
-          <SmallSpacer />
           <UndoRedo />
         </div>
         <SmallSpacer />

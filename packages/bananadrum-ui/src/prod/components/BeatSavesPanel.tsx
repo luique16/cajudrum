@@ -286,8 +286,8 @@ function BeatSaveCard({save, isActive, isDirty, onLoad, onFeedback}: {
             className="beat-save-rename"
             onSubmit={event => {
               event.preventDefault();
-              const result = beatSaves.rename(save.id, renameValue);
-              report(result, `Renomeado pra “${renameValue.trim()}” ✏️`);
+              const result = beatSaves.rename(bananaDrum, save.id, renameValue);
+              report(result, `Renomeado pra “${result.ok ? result.value.name : renameValue.trim()}” ✏️`);
               if (result.ok)
                 setRenaming(false);
             }}
@@ -334,7 +334,7 @@ function BeatSaveCard({save, isActive, isDirty, onLoad, onFeedback}: {
               className="push-button small yellow"
               onClick={() => {
                 const result = beatSaves.overwrite(bananaDrum, save.id);
-                report(result, `“${save.name}” atualizado com o beat atual ✓`);
+                report(result, `“${result.ok ? result.value.name : save.name}” atualizado com o beat atual ✓`);
                 setConfirmingOverwrite(false);
               }}
             >Sobrescrever mesmo</button>

@@ -7,6 +7,7 @@ import {
   BEAT_SAVES_STORAGE_KEY,
   createBeatSavesStore,
   isValidArrangementSnapshot,
+  resolveOverwriteName,
   type BeatSaveStorage,
   type BeatSavesStore
 } from '../../prod/BeatSaves.js';
@@ -120,6 +121,43 @@ describe('BeatSaves: named beat library in browser storage', function() {
     const missing = store.overwrite('nope', makeSnapshot('X'));
     assert.isFalse(missing.ok);
     if (!missing.ok) assert.equal(missing.error, 'not-found');
+  });
+
+  it('overwrite with a new name renames the save, snapshot title in step', () => {
+    // Quito's bug: rename the beat by its title on the page, Ctrl+S,
+    // and the save must adopt the new name instead of reverting it.
+    const created = store.create('Nome velho', makeSnapshot('Nome velho'));
+    assert.isTrue(created.ok);
+    if (!created.ok) return;
+
+    clock = 4_000;
+    const overwritten = store.overwrite(
+      created.value.id, makeSnapshot('Nome novo', 90, '2'), 'Nome novo'
+    );
+    assert.isTrue(overwritten.ok);
+    if (!overwritten.ok) return;
+    assert.equal(overwritten.value.id, created.value.id);
+    assert.equal(overwritten.value.createdAt, 1_000);
+    assert.equal(overwritten.value.updatedAt, 4_000);
+    assert.equal(overwritten.value.name, 'Nome novo');
+    assert.equal(overwritten.value.snapshot.title, 'Nome novo');
+    assert.equal(store.get(created.value.id)?.name, 'Nome novo');
+
+    // Even if the caller's snapshot is titled something else, the
+    // stored snapshot title follows the save name.
+    const retitled = store.overwrite(created.value.id, makeSnapshot('Outra coisa'));
+    assert.isTrue(retitled.ok);
+    if (retitled.ok) {
+      assert.equal(retitled.value.name, 'Nome novo');
+      assert.equal(retitled.value.snapshot.title, 'Nome novo');
+    }
+  });
+
+  it('resolveOverwriteName: current title wins, blank title keeps the old name', () => {
+    assert.equal(resolveOverwriteName('Nome novo', 'Nome velho'), 'Nome novo');
+    assert.equal(resolveOverwriteName('  Nome novo  ', 'Nome velho'), 'Nome novo');
+    assert.equal(resolveOverwriteName('', 'Nome velho'), 'Nome velho');
+    assert.equal(resolveOverwriteName('   ', 'Nome velho'), 'Nome velho');
   });
 
   it('renames a save and keeps the snapshot title in step', () => {

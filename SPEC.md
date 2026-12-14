@@ -204,9 +204,30 @@ feature, in his language; the rest of the UI stays upstream English.
   panel's name field it saves with the typed name. Ctrl+Shift+S always
   opens the panel ("save as"). `preventDefault()` always, so the
   browser's save-page dialog never appears.
+- **Save name = beat title, synced both ways (2026-12-14 fix):** the
+  open save's name and the beat title on the page are one and the
+  same, and saving never silently reverts a rename. Renaming by
+  tapping the title and pressing Ctrl+S (or Sobrescrever) renames the
+  save to the current title (`resolveOverwriteName` in core; a blank
+  title keeps the save's existing name, never renames to blank);
+  renaming the open save in the panel retitles the beat on the page.
+  Renaming some other save does not touch the current title. The
+  stored `snapshot.title` always equals the save name.
+- **Renaming by tapping the title (2026-12-14, at Quito's request):**
+  the beat title at the top is itself the rename control — tap/click
+  it (or tab to it and press Enter/Space) to edit, with a dotted
+  underline, a discreet pencil and a soft hover/focus pill as the
+  affordance; the old grey "T ✏️" button is gone. The title area is
+  always visible: with no title it shows a muted italic "Beat sem
+  título" placeholder that invites a tap to name the beat. Editing
+  keeps the old behaviour (Enter/blur confirm, Escape discards,
+  typing space does not play/pause), with a PT-BR input placeholder
+  ("Nome do beat...").
 - **Tests:** `packages/bananadrum-core/src/test/unit/BeatSaves.test.ts`
-  (14 tests, in-memory storage): save/list ordering, clone isolation,
-  overwrite keeps id/createdAt, rename, duplicate naming, delete,
+  (16 tests, in-memory storage): save/list ordering, clone isolation,
+  overwrite keeps id/createdAt, overwrite with a new name renames the
+  save with `snapshot.title` in step, `resolveOverwriteName` (current
+  title wins, blank keeps the old name), rename, duplicate naming, delete,
   corrupted JSON, broken entries skipped, quota-full keeps existing
   saves, invalid snapshot rejected, export/import merge, no-storage,
   and load-is-undoable (undo/redo around a load with a polyrhythm,

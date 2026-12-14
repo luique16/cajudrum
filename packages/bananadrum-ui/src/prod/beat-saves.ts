@@ -1,4 +1,4 @@
-import { createBeatSavesStore, createPublisher } from 'bananadrum-core';
+import { createBeatSavesStore, createPublisher, resolveOverwriteName } from 'bananadrum-core';
 import type { BeatSave, BeatSavesError, BeatSavesResult } from 'bananadrum-core';
 import type { ArrangementSnapshot, BananaDrum, Subscribable } from 'bananadrum-core/types';
 
@@ -37,7 +37,9 @@ export interface BeatSavesManager extends Subscribable {
   // active save, so the caller can open the panel instead.
   quickSave(bananaDrum:BananaDrum): BeatSavesResult<BeatSave> | null
   load(bananaDrum:BananaDrum, id:string): BeatSavesResult<BeatSave>
-  rename(id:string, name:string): BeatSavesResult<BeatSave>
+  // Renaming the open save also retitles the beat on the page, so the
+  // two never disagree (and the next Ctrl+S cannot revert either one).
+  rename(bananaDrum:BananaDrum, id:string, name:string): BeatSavesResult<BeatSave>
   duplicate(id:string): BeatSavesResult<BeatSave>
   remove(id:string): BeatSavesResult<boolean>
   exportJson(): string
@@ -110,7 +112,12 @@ function createBeatSavesManager(): BeatSavesManager {
     const existing = store.get(id);
     if (!existing)
       return {ok: false, error: 'not-found'};
-    const result = store.overwrite(id, snapshotNamed(bananaDrum, existing.name));
+    // The save name and the beat title are one and the same: if Quito
+    // renamed the beat by tapping its title, saving adopts that title
+    // as the save's new name. It must never go the other way and
+    // silently revert his rename back to the save's old name.
+    const effectiveName = resolveOverwriteName(bananaDrum.arrangement.title, existing.name);
+    const result = store.overwrite(id, snapshotNamed(bananaDrum, effectiveName), effectiveName);
     if (result.ok) {
       setActiveId(result.value.id);
       syncTitle(bananaDrum, result.value.name);
@@ -138,10 +145,15 @@ function createBeatSavesManager(): BeatSavesManager {
     return {ok: true, value: save};
   }
 
-  function rename(id:string, name:string): BeatSavesResult<BeatSave> {
+  function rename(bananaDrum:BananaDrum, id:string, name:string): BeatSavesResult<BeatSave> {
     const result = store.rename(id, name);
-    if (result.ok)
+    if (result.ok) {
+      // Renaming the open save retitles the beat on the page too.
+      // Renaming some other save leaves the current title alone.
+      if (id === activeId)
+        syncTitle(bananaDrum, result.value.name);
       publisher.publish();
+    }
     return result;
   }
 

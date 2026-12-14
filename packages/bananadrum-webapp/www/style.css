@@ -131,9 +131,95 @@ body {
   overflow-wrap: anywhere;
 }
 
-.arrangement-title h1 {
+/* The beat title is the rename control: tap/click it to edit.
+   Always visible, with a muted placeholder when the beat has no
+   title yet. The pencil and dotted underline are the affordance;
+   hover/focus get a soft cashew-tinted pill behind the title. */
+#title-wrapper {
   text-align: center;
-  margin-bottom: 0;
+  padding: 10pt 12pt 2pt;
+}
+
+h1.arrangement-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8pt;
+  max-width: 94%;
+  min-height: 34pt; /* comfortable tap target on mobile */
+  margin: 0;
+  padding: 3pt 16pt;
+  border-radius: 999pt;
+  font-size: 2em;
+  font-weight: 800;
+  line-height: 1.15;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.arrangement-title-text {
+  overflow-wrap: anywhere;
+  text-decoration: underline dotted rgba(217, 56, 43, 0.45);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+h1.arrangement-title-placeholder {
+  color: var(--gray);
+  font-style: italic;
+  font-weight: 700;
+}
+
+h1.arrangement-title-placeholder .arrangement-title-text {
+  text-decoration-color: rgba(120, 120, 120, 0.5);
+}
+
+.arrangement-title-pencil {
+  height: 0.55em;
+  flex: none;
+  opacity: 0.35;
+  transition: opacity 0.15s ease;
+}
+
+h1.arrangement-title:hover,
+h1.arrangement-title:focus-visible {
+  background-color: rgba(242, 118, 46, 0.14);
+  box-shadow: 0 2pt 10pt rgba(217, 56, 43, 0.12);
+  outline: none;
+}
+
+h1.arrangement-title:hover .arrangement-title-pencil,
+h1.arrangement-title:focus-visible .arrangement-title-pencil {
+  opacity: 0.9;
+}
+
+input.arrangement-title-input {
+  height: unset;
+  width: min(92%, 560pt);
+  border: none;
+  border-bottom: 2px dotted rgba(217, 56, 43, 0.55);
+  border-radius: 12pt 12pt 0 0;
+  background-color: rgba(242, 118, 46, 0.10);
+  text-align: center;
+  font-family: inherit;
+  font-size: 2em;
+  font-weight: 800;
+  color: inherit;
+  margin: 0;
+  padding: 3pt 16pt;
+  box-sizing: border-box;
+}
+
+input.arrangement-title-input:focus {
+  outline: none;
+  background-color: rgba(242, 118, 46, 0.16);
+}
+
+input.arrangement-title-input::placeholder {
+  color: var(--gray);
+  font-style: italic;
+  font-weight: 700;
 }
 
 .arrangement-controls {
@@ -213,13 +299,6 @@ input.long, select.long {
   display: flex;
 }
 
-button.push-button.edit-title-button {
-  font-size: 20.5pt;
-  font-family: serif;
-  text-transform: capitalize;
-  line-height: 1em;
-}
-
 .undo-redo-wrapper {
   display: flex;
   flex-direction: row;
@@ -229,11 +308,6 @@ button.push-button.edit-title-button {
   .other-controls-wrapper {
     display: flex;
     flex-direction: column;
-  }
-
-  button.push-button.edit-title-button {
-    font-size: 15pt;
-    margin-bottom: 5pt;
   }
 
   .undo-redo-wrapper {

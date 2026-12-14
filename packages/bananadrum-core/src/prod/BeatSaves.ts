@@ -122,6 +122,11 @@ export function createBeatSavesStore(
     save.snapshot = cloneSnapshot(snapshot);
     if (name !== undefined)
       save.name = cleanName(name);
+    // Invariant: a save's name and its snapshot title are the same
+    // thing, so loading it titles the beat the way the library shows
+    // it (and the unsaved-changes comparison has a stable reference),
+    // even if the caller passed a snapshot titled something else.
+    save.snapshot = {...save.snapshot, title: save.name};
     save.updatedAt = now();
     return writeSaves(saves, cloneSave(save));
   }
@@ -263,6 +268,16 @@ export function createBeatSavesStore(
       id = generateId();
     return id;
   }
+}
+
+
+// Which name an overwrite should end up with. The beat's current title
+// wins, so renaming the beat on the page and then saving (Ctrl+S)
+// renames the open save too, instead of the save's old name silently
+// reverting the rename. A blank title never renames a save to blank:
+// the existing name is kept.
+export function resolveOverwriteName(currentTitle:string, existingName:string): string {
+  return currentTitle.trim() || existingName;
 }
 
 
