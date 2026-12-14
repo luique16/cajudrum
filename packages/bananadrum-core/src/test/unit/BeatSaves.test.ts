@@ -370,6 +370,101 @@ describe('BeatSaves: loading a save is undoable', function() {
     assert.deepEqual(visibleIds().slice(0, 4), [null, '2', null, '1']);
   });
 
+  // Regression: loading a save from another session over the demo beat.
+  // The current tracks all have different ids from the snapshot's, so
+  // every current track must be removed — removing them while iterating
+  // the live tracks array used to skip every second one, leaving demo
+  // tracks (with demo notes) behind in the loaded beat.
+  it('loading a save with completely different track ids leaves no tracks behind', () => {
+    const library = getLibrary();
+    const instrumentIds = ['load-test-a', 'load-test-b', 'load-test-c'];
+    library.load(instrumentIds.map((id, index) => ({
+      id,
+      displayOrder: index,
+      displayName: id,
+      icon: '',
+      colourGroup: 'blue',
+      packedNoteStyles: [
+        {id: '1', file: 'one.mp3', symbol: {string: '1'}},
+        {id: '2', file: 'two.mp3', symbol: {string: '2'}}
+      ]
+    })));
+
+    // Instruments in displayOrder, like a real arrangement: tracks are
+    // kept sorted by it, so undo re-adding them preserves the order.
+    const makeTracks = (firstId:number, count:number, firstNote:string) =>
+      Array.from({length: count}, (_, index) => ({
+        id: firstId + index,
+        instrumentId: instrumentIds[Math.floor(index * instrumentIds.length / count)],
+        notes: [firstNote, ...Array(15).fill('0')],
+        polyrhythms: []
+      }));
+
+    // The demo beat: 9 tracks. The save: 3 tracks, all with other ids.
+    const demoSnapshot: ArrangementSnapshot = {
+      title: 'Demo',
+      timeParams: {timeSignature: '4/4', tempo: 110, length: 1, pulse: '1/4', stepResolution: 16},
+      tracks: makeTracks(101, 9, '1')
+    };
+    const saveSnapshot: ArrangementSnapshot = {
+      title: 'Meu beat',
+      timeParams: {timeSignature: '4/4', tempo: 90, length: 1, pulse: '1/4', stepResolution: 16},
+      tracks: makeTracks(201, 3, '2')
+    };
+
+    const bananaDrum = createBananaDrum(library, demoSnapshot);
+    const trackIds = () => bananaDrum.arrangement.tracks.map(track => track.id);
+    assert.deepEqual(trackIds(), [101, 102, 103, 104, 105, 106, 107, 108, 109]);
+
+    bananaDrum.edit({arrangement: bananaDrum.arrangement, loadSnapshot: saveSnapshot});
+    assert.deepEqual(trackIds(), [201, 202, 203]);
+    assert.deepEqual(
+      bananaDrum.arrangement.tracks.map(track => track.instrument.id),
+      ['load-test-a', 'load-test-b', 'load-test-c']
+    );
+    for (const track of bananaDrum.arrangement.tracks)
+      assert.equal(track.notes[0].noteStyle?.id, '2');
+
+    // Undo brings the whole demo beat back, all 9 tracks.
+    bananaDrum.undo();
+    assert.deepEqual(trackIds(), [101, 102, 103, 104, 105, 106, 107, 108, 109]);
+    for (const track of bananaDrum.arrangement.tracks)
+      assert.equal(track.notes[0].noteStyle?.id, '1');
+
+    bananaDrum.redo();
+    assert.deepEqual(trackIds(), [201, 202, 203]);
+  });
+
+  it('loading a save with more tracks and different ids replaces every track', () => {
+    const library = getLibrary();
+    const makeTracks = (firstId:number, count:number) =>
+      Array.from({length: count}, (_, index) => ({
+        id: firstId + index,
+        instrumentId: 'load-test-a',
+        notes: ['1', ...Array(15).fill('0')],
+        polyrhythms: []
+      }));
+    const timeParams = {timeSignature: '4/4', tempo: 120, length: 1, pulse: '1/4', stepResolution: 16};
+
+    const bananaDrum = createBananaDrum(library, {
+      title: 'Pequeno', timeParams, tracks: makeTracks(301, 2)
+    });
+    bananaDrum.edit({
+      arrangement: bananaDrum.arrangement,
+      loadSnapshot: {title: 'Grande', timeParams, tracks: makeTracks(401, 5)}
+    });
+    assert.deepEqual(
+      bananaDrum.arrangement.tracks.map(track => track.id),
+      [401, 402, 403, 404, 405]
+    );
+
+    bananaDrum.undo();
+    assert.deepEqual(
+      bananaDrum.arrangement.tracks.map(track => track.id),
+      [301, 302]
+    );
+  });
+
   it('loading the beat that is already open adds no undo entry', () => {
     const library = getLibrary();
     library.load([{

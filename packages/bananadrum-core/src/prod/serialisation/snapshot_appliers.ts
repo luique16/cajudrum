@@ -29,8 +29,10 @@ export function applyArrangementSnapshot(arrangement:Arrangement, arrangementSna
   applyTimeParams(arrangement, arrangementSnapshot);
   arrangement.title = arrangementSnapshot.title;
 
-  // Remove tracks that aren't in the snapshot
-  arrangement.tracks.forEach(track => {
+  // Remove tracks that aren't in the snapshot.
+  // Iterate a copy: removeTrack splices the live array, and removing
+  // while iterating it would skip the track after each removed one.
+  [...arrangement.tracks].forEach(track => {
     if (!arrangementSnapshot.tracks.some(trackSnapshot => trackSnapshot.id === track.id))
       arrangement.removeTrack(track);
   })
