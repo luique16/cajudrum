@@ -312,6 +312,24 @@ export const bateriaInstruments:PackedInstrument[] = [
           src:'images/icons/o_big_closed.svg',
           string: 'muted'
         }
+      },
+      {
+        id: '3',
+        file: 'High_Surdo_Rimshot.mp3',
+        muting: 'sameTrack',
+        symbol: {
+          src:'images/icons/sun_rise_rays.svg',
+          string: 'rimshot'
+        }
+      },
+      {
+        id: '4',
+        file: 'High_Surdo_Slap.mp3',
+        muting: 'sameTrack',
+        symbol: {
+          src:'images/icons/sun_rays.svg',
+          string: 'slap'
+        }
       }
     ],
     colourGroup: 'purple'
@@ -338,24 +356,6 @@ export const bateriaInstruments:PackedInstrument[] = [
         symbol: {
           src:'images/icons/o_big_closed.svg',
           string: 'muted'
-        }
-      },
-      {
-        id: '3',
-        file: 'Mid_Surdo_Rimshot.mp3',
-        muting: 'sameTrack',
-        symbol: {
-          src:'images/icons/sun_rise_rays.svg',
-          string: 'rimshot'
-        }
-      },
-      {
-        id: '4',
-        file: 'Mid_Surdo_Slap.mp3',
-        muting: 'sameTrack',
-        symbol: {
-          src:'images/icons/sun_rays.svg',
-          string: 'slap'
         }
       }
     ],
@@ -396,10 +396,18 @@ export const bateriaInstruments:PackedInstrument[] = [
     packedNoteStyles: [
       {
         id: '1',
-        file: 'Apito.mp3',
+        file: 'Apito_Curto.mp3',
         symbol: {
           src:'images/icons/sun_rays.svg',
-          string: 'whistle'
+          string: 'short'
+        }
+      },
+      {
+        id: '2',
+        file: 'Apito_Longo.mp3',
+        symbol: {
+          src:'images/icons/sun_rise_rays.svg',
+          string: 'long'
         }
       }
     ],

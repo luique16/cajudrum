@@ -29,7 +29,9 @@ Never remove the original author's copyright or claim the original code as ours.
    commit MP3s through the snapshot push — it rejects non-UTF-8 content.
    Locally, the samples live in `packages/bananadrum-webapp/www/sounds/`
    (copied from the upstream clone) so `npm run dev` / `npm run build` work.
-   Exception: the 3 Cajudrum-only sounds (Mid Surdo rimshot/slap, apito) are
+   Exception: the 4 Cajudrum-only sounds (High Surdo rimshot/slap — surdo
+   de terceira is High, segunda is Mid, primeira is Low — and the
+   short/long apito blows) are
    embedded as base64 in `scripts/generate-sounds.mjs` and written into
    `www/sounds/` by `npm run build`; keep their provenance/attribution
    comments in that script (the apito is CC BY, credit in `README.md`).

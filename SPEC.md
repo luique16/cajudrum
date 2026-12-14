@@ -241,28 +241,35 @@ More articulations, chosen by ear from previews before wiring anything in.
 Existing instrument/note-style ids are unchanged, so saved beats and old
 share links keep working; new note styles only append to the click cycle.
 
-- **Mid Surdo (surdo de terceira)** gains **rimshot** (note style id `3`,
-  `Mid_Surdo_Rimshot.mp3`, sun-rise-rays symbol like the repinique rimshot)
-  and **slap** (id `4`, `Mid_Surdo_Slap.mp3`, sun-rays symbol like the
-  repinique/timbau slap), after accent (`1`) and muted (`2`). Both mute
-  `sameTrack`, like the existing surdo styles. The sounds are layered from
-  real recordings already in the kit (surdo skin + pitched-down repinique
-  rim click for the rimshot; pitched-down repinique slap over the surdo's
-  long skin resonance for the slap) — recipes in
-  `scripts/generate-sounds.mjs`.
+- **High Surdo (surdo de terceira** — primeira is Low, segunda is Mid,
+  terceira/de corte is High) gains **rimshot** (note style id `3`,
+  `High_Surdo_Rimshot.mp3`, sun-rise-rays symbol like the repinique
+  rimshot) and **slap** (id `4`, `High_Surdo_Slap.mp3`, sun-rays symbol
+  like the repinique/timbau slap), after accent (`1`) and muted (`2`).
+  Both mute `sameTrack`, like the existing High Surdo styles. The sounds
+  are layered from real recordings already in the kit (High Surdo skin +
+  pitched-down repinique rim click for the rimshot; pitched-down
+  repinique slap over the High Surdo's skin resonance, time-stretched so
+  the skin keeps singing, for the slap) — recipes in
+  `scripts/generate-sounds.mjs`. (They were briefly published on the Mid
+  Surdo by mistake and moved the same day; Mid is back to accent/muted
+  only.)
 - **Chocalho** gains the **half accent** that was already in the kit but
   never wired up (`Chocalho_Half_Accent.mp3`, downloaded from upstream like
   the other 33 samples), note style id `3`, sitting between accent (`1`)
   and ghost (`2`) in click order, with a new `x_medium.svg` symbol between
   `x_big` and `x_small`.
 - **Apito** is a new instrument (id `b`, displayOrder 11, `yellow` colour
-  group, new flat `apito.svg` instrument icon) with one note style
-  (`Apito.mp3`). It is **not** in the demo song — it only appears in
-  "Add Instrument". The sound is "sambawhistle4.wav" by reinsamba on
+  group, new flat `apito.svg` instrument icon) with two note styles, one
+  blow per note: **short** (id `1`, `Apito_Curto.mp3`, sun-rays symbol)
+  and **long** (id `2`, `Apito_Longo.mp3`, sun-rise-rays symbol). It is
+  **not** in the demo song — it only appears in "Add Instrument". The
+  sounds are single blows sliced from "sambawhistle4.wav" by reinsamba on
   Freesound (https://freesound.org/people/reinsamba/sounds/34603),
-  CC BY, trimmed/normalised to a one-shot; attribution in `README.md`.
-- The three sounds that are not upstream samples (Mid Surdo rimshot/slap,
-  apito) cannot be committed as MP3s (text-only push) and cannot be added
+  CC BY — the source is a phrase of several blows, so each note style is
+  one sliced blow, faded and peak-normalised; attribution in `README.md`.
+- The four sounds that are not upstream samples (High Surdo rimshot/slap,
+  apito short/long) cannot be committed as MP3s (text-only push) and cannot be added
   to the Pages workflow (no `workflow` permission), so they are embedded
   as base64 in `scripts/generate-sounds.mjs` and written into
   `www/sounds/` by `npm run build` before the webapp build — locally and
@@ -280,8 +287,8 @@ share links keep working; new note styles only append to the click cycle.
 - `pages.yml` runs on push to `main`: `npm ci` → downloads the 33 MP3 samples
   from the upstream BananaDrum repo (raw.githubusercontent.com, same MIT
   commit) into `www/sounds/` → `npm run build` (which first runs
-  `scripts/generate-sounds.mjs` to write the 3 Cajudrum-only sounds —
-  Mid Surdo rimshot/slap and apito — into `www/sounds/`) → uploads
+  `scripts/generate-sounds.mjs` to write the 4 Cajudrum-only sounds —
+  High Surdo rimshot/slap and apito short/long — into `www/sounds/`) → uploads
   `packages/bananadrum-webapp/www/` as the Pages artifact → deploys.
 - The samples are not stored in this repo because the push tooling is
   text-only; the workflow fetches the upstream ones at deploy time and the
