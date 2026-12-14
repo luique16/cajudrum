@@ -82,6 +82,14 @@ export const bateriaInstruments:PackedInstrument[] = [
         }
       },
       {
+        id: '3',
+        file: 'Chocalho_Half_Accent.mp3',
+        symbol: {
+          src:'images/icons/x_medium.svg',
+          string: 'half accent'
+        }
+      },
+      {
         id: '2',
         file: 'Chocalho_Ghost.mp3',
         symbol: {
@@ -331,6 +339,24 @@ export const bateriaInstruments:PackedInstrument[] = [
           src:'images/icons/o_big_closed.svg',
           string: 'muted'
         }
+      },
+      {
+        id: '3',
+        file: 'Mid_Surdo_Rimshot.mp3',
+        muting: 'sameTrack',
+        symbol: {
+          src:'images/icons/sun_rise_rays.svg',
+          string: 'rimshot'
+        }
+      },
+      {
+        id: '4',
+        file: 'Mid_Surdo_Slap.mp3',
+        muting: 'sameTrack',
+        symbol: {
+          src:'images/icons/sun_rays.svg',
+          string: 'slap'
+        }
       }
     ],
     colourGroup: 'purple'
@@ -361,5 +387,22 @@ export const bateriaInstruments:PackedInstrument[] = [
       }
     ],
     colourGroup: 'purple'
+  },
+  {
+    id: 'b',
+    displayOrder: 11,
+    displayName: 'Apito',
+    icon: 'images/instrument-icons/apito.svg',
+    packedNoteStyles: [
+      {
+        id: '1',
+        file: 'Apito.mp3',
+        symbol: {
+          src:'images/icons/sun_rays.svg',
+          string: 'whistle'
+        }
+      }
+    ],
+    colourGroup: 'yellow'
   },
 ];
