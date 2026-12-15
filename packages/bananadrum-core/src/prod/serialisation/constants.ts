@@ -1,6 +1,6 @@
 import bigInt from 'big-integer';
 
-export const baseUrl = 'https://bananadrum.net/';
+export const baseUrl = 'https://luique16.github.io/cajudrum/';
 export const serialisationVersion = 2;
 
 // ==================================================================

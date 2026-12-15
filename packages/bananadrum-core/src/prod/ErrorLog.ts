@@ -70,7 +70,7 @@ function addToLog(logEntry:LogEntry) {
 }
 
 
-const errorReportPreamble = "Sorry to hear you had problems running Banana Drum! Please copy this error report and send it to James.\nDon't know James? Get in touch with Banana Drum on Facebook: https://facebook.com/bananadrum.net/\n\nError Report:\n";
+const errorReportPreamble = "Sorry to hear you had problems running Caju Drum! Please copy this error report and open an issue at https://github.com/luique16/cajudrum/issues\n\nError Report:\n";
 
 
 interface ErrorLog extends Subscribable {

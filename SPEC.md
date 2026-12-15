@@ -276,6 +276,19 @@ share links keep working; new note styles only append to the click cycle.
   at deploy, after the workflow downloads the upstream samples. The script
   is idempotent and needs no network or ffmpeg.
 
+## Share links point to Caju Drum (2026-12-15, at Quito's request)
+
+- `baseUrl` in `serialisation/constants.ts` is
+  `https://luique16.github.io/cajudrum/`, so generated share links open
+  the beat on Caju Drum (`.../cajudrum/?t=<title>&a2=<composition>`),
+  not on bananadrum.net. Reading URL params is unchanged, so old links
+  opened on the Caju Drum domain still load. A unit test in
+  `serialisation.test.ts` locks the share-link base to the Caju Drum site.
+- The Share overlay no longer mentions Banana Drum: the native-share
+  title is `<title> - Caju Drum` (or `Caju Drum - Samba Rhythms`) and the
+  Facebook-page sentence is gone. MIT attribution in the About overlay
+  and `README.md` is untouched.
+
 ## What was intentionally NOT changed
 
 - Internal workspace/package names (`bananadrum-*`) — renaming breaks the build.

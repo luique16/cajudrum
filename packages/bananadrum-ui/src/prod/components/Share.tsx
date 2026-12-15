@@ -42,7 +42,7 @@ export function Share(): JSX.Element {
                 <button className="push-button shiny-link" onClick={showLink}>generate link!</button>
               </>)
             }
-            <p>Send to your friends, save for yourself, or post it on <a href="https://www.facebook.com/bananadrum.net" target="_blank" rel="noreferrer">Banana Drum's Facebook page</a>!</p>
+            <p>Send it to your friends, or save it for yourself!</p>
           </>
         </div>
         <button
@@ -70,7 +70,7 @@ function ShareOrCopyButton({url}:{url:string}): JSX.Element {
 function NativeShareButton({url}:{url:string}): JSX.Element {
   const arrangement = useContext(ArrangementPlayerContext).arrangement;
   const arrangementTitle = useStateSubscription(arrangement, arrangement => arrangement.title);
-  const sharedTitle = arrangementTitle ? arrangementTitle + ' - Banana Drum' : 'Banana Drum - Samba Rhythms';
+  const sharedTitle = arrangementTitle ? arrangementTitle + ' - Caju Drum' : 'Caju Drum - Samba Rhythms';
 
   return (
       <button
