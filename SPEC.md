@@ -2,8 +2,8 @@
 
 ## Goal
 
-Ship an exact functional clone of BananaDrum (https://bananadrum.net),
-rethemed as Caju Drum, deployed on GitHub Pages at
+Preserve the original sequencer's functionality, rethemed as Caju Drum and
+deployed on GitHub Pages at
 https://luique16.github.io/cajudrum/.
 
 ## Base
@@ -11,7 +11,7 @@ https://luique16.github.io/cajudrum/.
 - Upstream: https://github.com/mooseling/BananaDrum (commit `4ebc85525a5bacd3cf5065e1691e0225c480b31c`, cloned 2026-12-10)
 - License: MIT, Copyright (c) 2022 James Stevenson — `LICENSE` kept verbatim.
 - Stack: TypeScript + React, npm workspaces monorepo
-  (`bananadrum-core`, `bananadrum-player`, `bananadrum-ui`, `bananadrum-webapp`).
+  (`cajudrum-core`, `cajudrum-player`, `cajudrum-ui`, `cajudrum-webapp`).
 - Scripts: `npm install`, `npm run dev`, `npm run build`, `npm test`,
   `npm run lint`, `npm run typecheck`.
 
@@ -24,17 +24,17 @@ sharing via URL, the 33 bateria samples, the demo song, and all tests.
 
 | File | Change |
 |---|---|
-| `packages/bananadrum-webapp/www/style.css` | `:root` palette: `--yellow #FFDE00` → `#D9382B` (caju red), `--light-yellow #FFE739` → `#F2762E` (orange), `--lighter-yellow #FFEB64` → `#F2A0A0` (pink), `--green #006666` → `#3E7A3A` (leaf), `--dark-green #005151` → `#2F5E2C`, `--darker-green #003737` → `#24471F`, `--light-green #0A7B7B` → `#5A9A52`, `--lighter-green #238B8B` → `#7FB877`, `--lightest-green #62BBBB` → `#A8D3A0`, `--secondary-yellow rgb(255,244,122)` → `rgb(242,160,160)` |
-| `packages/bananadrum-ui/src/prod/track-colour.ts` | Track colour groups: `yellow` (hsl 52–67) → caju reds (hsl 8–28); `green` (hsl 162–182) → leaf greens (hsl 100–110) |
-| `packages/bananadrum-webapp/www/index.html` | Title/og → Caju Drum, `og:url` → `https://luique16.github.io/cajudrum/`, `og:image` → `images/caju.svg`, favicon → `images/caju.svg`, logo `banana-with-feet.svg` → `images/caju.svg`, heading → "Welcome to Caju Drum!" |
-| `packages/bananadrum-webapp/index.html` (dev) | Same title/logo/favicon/heading changes |
-| `packages/bananadrum-webapp/www/images/caju.svg` | **New:** simple cashew logo (red fruit, green leaf, golden nut) — replaced 2026-12-10 by a fruit-only logo, see "Visual refresh" below |
+| `packages/cajudrum-webapp/www/style.css` | `:root` palette: `--yellow #FFDE00` → `#D9382B` (caju red), `--light-yellow #FFE739` → `#F2762E` (orange), `--lighter-yellow #FFEB64` → `#F2A0A0` (pink), `--green #006666` → `#3E7A3A` (leaf), `--dark-green #005151` → `#2F5E2C`, `--darker-green #003737` → `#24471F`, `--light-green #0A7B7B` → `#5A9A52`, `--lighter-green #238B8B` → `#7FB877`, `--lightest-green #62BBBB` → `#A8D3A0`, `--secondary-yellow rgb(255,244,122)` → `rgb(242,160,160)` |
+| `packages/cajudrum-ui/src/prod/track-colour.ts` | Track colour groups: `yellow` (hsl 52–67) → caju reds (hsl 8–28); `green` (hsl 162–182) → leaf greens (hsl 100–110) |
+| `packages/cajudrum-webapp/www/index.html` | Title/og → Caju Drum, `og:url` → `https://luique16.github.io/cajudrum/`, `og:image` → `images/caju.svg`, favicon → `images/caju.svg`, logo `banana-with-feet.svg` → `images/caju.svg`, heading → "Welcome to Caju Drum!" |
+| `packages/cajudrum-webapp/index.html` (dev) | Same title/logo/favicon/heading changes |
+| `packages/cajudrum-webapp/www/images/caju.svg` | **New:** simple cashew logo (red fruit, green leaf, golden nut) — replaced 2026-12-10 by a fruit-only logo, see "Visual refresh" below |
 
 ## Visual refresh — buttons + logo (2026-12-10, at Quito's request)
 
 No behaviour, layout or text changed — CSS and logo only.
 
-- `packages/bananadrum-webapp/www/style.css` (Buttons section):
+- `packages/cajudrum-webapp/www/style.css` (Buttons section):
   - `.push-button`: pill shape (`border-radius: 999pt`), soft drop shadow
     instead of the old heavy inset 3D effect, no `text-shadow`, no forced
     `text-transform: lowercase` (labels now render as written, e.g. "Add
@@ -52,7 +52,7 @@ No behaviour, layout or text changed — CSS and logo only.
   - Small/medium variants keep their sizes; only radius, padding and weight changed.
   - Stale comment on `.edit-title-button` (claimed `.push-button` lower-cases
     contents) removed.
-- `packages/bananadrum-webapp/www/images/caju.svg`: redrawn as **the cashew
+- `packages/cajudrum-webapp/www/images/caju.svg`: redrawn as **the cashew
   fruit (caju) with its nut (castanha)** — a red pear-shaped fruit
   (`#D9382B`, narrow at the top, wide at the bottom, orange `#F2762E`
   highlight) with a kidney-shaped golden nut (`#E8B96A`–`#D9A441` gradient,
@@ -79,12 +79,12 @@ No behaviour, layout or text changed — CSS and logo only.
 - Preview (local only, not deployed): `preview-redesign/index.html` with
   before/after logo PNGs and live samples of every button variant, using the
   real `style.css`.
-| `packages/bananadrum-webapp/www/images/banana-with-feet.svg`, `banana_duck.jpg` | Removed |
-| `packages/bananadrum-ui/src/prod/components/About.tsx` | Logo, heading, feedback link → Cajudrum GitHub; links: Cajudrum code + original BananaDrum code by James Stevenson (MIT); Trello board link removed |
-| `packages/bananadrum-webapp/www/loader.js` | `script.src '/bundle.js'` → `'bundle.js'` (relative — required for the GitHub Pages `/cajudrum/` subpath); user-facing "Banana Drum" strings → "Caju Drum"; Facebook contact → Cajudrum GitHub |
-| `packages/bananadrum-webapp/src/index.ts` | `document.title` suffix `' - Banana Drum'` → `' - Caju Drum'`, default title → `Caju Drum` |
-| `packages/bananadrum-webapp/www/colour-scheme/index.html` | Title → "Caju Drum Colour Scheme", favicon → `../images/caju.svg` |
-| `package.json` (root) | `name` `banana-drum` → `cajudrum`; `license` `ISC` → `MIT` (matches the LICENSE file) |
+| `packages/cajudrum-webapp/www/images/banana-with-feet.svg`, `banana_duck.jpg` | Removed |
+| `packages/cajudrum-ui/src/prod/components/About.tsx` | Logo, heading, feedback link → Cajudrum GitHub; links: Cajudrum code + attribution to BananaDrum by James Stevenson (MIT License); Trello board link removed |
+| `packages/cajudrum-webapp/www/loader.js` | `script.src '/bundle.js'` → `'bundle.js'` (relative — required for the GitHub Pages `/cajudrum/` subpath); user-facing strings → "Caju Drum"; Facebook contact → Cajudrum GitHub |
+| `packages/cajudrum-webapp/src/index.ts` | Document title suffix and default title → `Caju Drum` |
+| `packages/cajudrum-webapp/www/colour-scheme/index.html` | Title → "Caju Drum Colour Scheme", favicon → `../images/caju.svg` |
+| `package.json` (root) | Root package is named `cajudrum`; `license` is `MIT` (matches the LICENSE file) |
 | `README.md`, `AGENTS.md`, `SPEC.md` | New Cajudrum docs (this file included) |
 | `.github/workflows/ci.yml`, `pages.yml` | New: CI + GitHub Pages deploy (see below) |
 | `.github/ISSUE_TEMPLATE/feature.yml`, `correcao.yml` | New issue templates (PT-BR) |
@@ -107,7 +107,7 @@ Select notes as usual (click / drag), then:
   entirely at the destination is skipped whole (never created partially).
   Pasting with nothing copied, or with no note selected to paste at,
   does nothing — it never pastes silently at bar 1.
-- **Undo:** paste and cut both go through `bananaDrum.edit()`, so Ctrl+Z
+- **Undo:** paste and cut both go through `cajuDrum.edit()`, so Ctrl+Z
   undoes a paste (restoring the note styles *and* polyrhythm structure
   the paste overwrote) and undoes a cut. The shortcuts do nothing while
   typing in inputs (title, tempo, etc.).
@@ -125,31 +125,31 @@ Select notes as usual (click / drag), then:
   the selected sub-notes. Delete is unchanged: it only erases styles
   and never removes polyrhythm structure.
 
-Files: `packages/bananadrum-core/src/prod/SelectionClipboard.ts`
+Files: `packages/cajudrum-core/src/prod/SelectionClipboard.ts`
 (`copySelection`, `applyPaste`, `applyCut`, `getPastedNotes`,
 `resolveMainNote`; a copied block is a sequence of cells — note cells
 and polyrhythm cells `{span, length, cells[]}` — see `CopiedCell` in
-`packages/bananadrum-core/src/prod/types/edit_commands.ts`); edit
+`packages/cajudrum-core/src/prod/types/edit_commands.ts`); edit
 commands `pasteSelection` and `cutSelection`, handled in
-`packages/bananadrum-core/src/prod/edit.ts` (undo works because
-`BananaDrum.edit()` snapshots the whole arrangement after each edit,
+`packages/cajudrum-core/src/prod/edit.ts` (undo works because
+`CajuDrum.edit()` snapshots the whole arrangement after each edit,
 polyrhythms included); `SelectionManager.getAnchor()` / `selectNotes()`
-in `packages/bananadrum-ui/src/prod/SelectionManager.ts` (anchor +
+in `packages/cajudrum-ui/src/prod/SelectionManager.ts` (anchor +
 re-select the pasted region); Ctrl/Cmd+C/X/V cases in
-`packages/bananadrum-ui/src/prod/KeyboardHandler.ts` (clipboard lives in
+`packages/cajudrum-ui/src/prod/KeyboardHandler.ts` (clipboard lives in
 the handler, not in the system clipboard). The per-track
 `TrackClipboard` is untouched and still used internally when an
 arrangement grows. Tests:
-`packages/bananadrum-core/src/test/unit/TrackClipboard.test.ts` (5 tests,
+`packages/cajudrum-core/src/test/unit/TrackClipboard.test.ts` (5 tests,
 real 10-note track) and
-`packages/bananadrum-core/src/test/unit/SelectionClipboard.test.ts`
+`packages/cajudrum-core/src/test/unit/SelectionClipboard.test.ts`
 (single/multi-track paste, offset between tracks, clipping at the end,
 cut + paste-back, paste with nothing copied, rests, whole/nested/
 partial polyrhythm copy, paste over an existing polyrhythm, cut
 removing structure, polyrhythm clipping, multi-track with a polyrhythm
 on one track, and undo/redo after paste, paste-over-polyrhythm and
 cut). `npm test` and `npm run build` pass, ESLint clean on the changed
-files, `tsc` clean for bananadrum-core; the pre-existing typecheck
+files, `tsc` clean for cajudrum-core; the pre-existing typecheck
 failures elsewhere are unchanged.
 
 ## Meus beats — named saves in the browser (2026-12-14, at Quito's request)
@@ -168,7 +168,7 @@ feature, in his language; the rest of the UI stays upstream English.
   way to send a beat to someone. Export/import of a JSON backup
   (`cajudrum-meus-beats.json`) is in the panel footer; importing merges
   and never overwrites existing saves (colliding ids get fresh ones).
-- **Data layer:** `packages/bananadrum-core/src/prod/BeatSaves.ts`
+- **Data layer:** `packages/cajudrum-core/src/prod/BeatSaves.ts`
   (`createBeatSavesStore`, exported from core `index.ts`), with
   injectable storage for tests. Defensive by design: corrupted JSON or
   an unexpected shape reads back as an empty library, individually
@@ -178,15 +178,15 @@ feature, in his language; the rest of the UI stays upstream English.
 - **Loading is undoable:** new `loadSnapshot` edit command
   (`types/edit_commands.ts`, handled in `edit.ts` via
   `applyArrangementSnapshot`), so loading goes through
-  `bananaDrum.edit()` and lands on the undo stack — Ctrl+Z after
+  `cajuDrum.edit()` and lands on the undo stack — Ctrl+Z after
   loading brings the previous beat back (notes, tracks, polyrhythms,
   tempo; title is the exception, undo/redo ignore title by design).
   Loading the beat that is already open adds no undo entry. Session
   autosave and the tab title follow via `topics.currentState` as usual.
 - **UI:** "Meus beats" button next to Share in the top controls opens
   the `beat_saves` overlay
-  (`packages/bananadrum-ui/src/prod/components/BeatSavesPanel.tsx`,
-  manager in `packages/bananadrum-ui/src/prod/beat-saves.ts`, styles in
+  (`packages/cajudrum-ui/src/prod/components/BeatSavesPanel.tsx`,
+  manager in `packages/cajudrum-ui/src/prod/beat-saves.ts`, styles in
   `www/style.css`). Name field (defaults to the beat title, or
   "Beat N") + "Salvar beat atual"; cards newest-first with a
   tracks × steps mini-preview (coloured dots in the instrument colour
@@ -223,7 +223,7 @@ feature, in his language; the rest of the UI stays upstream English.
   keeps the old behaviour (Enter/blur confirm, Escape discards,
   typing space does not play/pause), with a PT-BR input placeholder
   ("Nome do beat...").
-- **Tests:** `packages/bananadrum-core/src/test/unit/BeatSaves.test.ts`
+- **Tests:** `packages/cajudrum-core/src/test/unit/BeatSaves.test.ts`
   (16 tests, in-memory storage): save/list ordering, clone isolation,
   overwrite keeps id/createdAt, overwrite with a new name renames the
   save with `snapshot.title` in step, `resolveOverwriteName` (current
@@ -281,28 +281,28 @@ share links keep working; new note styles only append to the click cycle.
 - `baseUrl` in `serialisation/constants.ts` is
   `https://luique16.github.io/cajudrum/`, so generated share links open
   the beat on Caju Drum (`.../cajudrum/?t=<title>&a2=<composition>`),
-  not on bananadrum.net. Reading URL params is unchanged, so old links
+  not on a different domain. Reading URL params is unchanged, so old links
   opened on the Caju Drum domain still load. A unit test in
   `serialisation.test.ts` locks the share-link base to the Caju Drum site.
-- The Share overlay no longer mentions Banana Drum: the native-share
+- The Share overlay identifies links as Caju Drum: the native-share
   title is `<title> - Caju Drum` (or `Caju Drum - Samba Rhythms`) and the
   Facebook-page sentence is gone. MIT attribution in the About overlay
   and `README.md` is untouched.
 
 ## What was intentionally NOT changed
 
-- Internal workspace/package names (`bananadrum-*`) — renaming breaks the build.
+- Internal workspace/package names (`cajudrum-*`) — renaming breaks the build.
 - Layout, behaviour, sounds, demo song, tests.
 - Instrument icons (`www/images/instrument-icons/*`) — they are instruments, not bananas.
 
 ## Deploy (GitHub Pages)
 
 - `pages.yml` runs on push to `main`: `npm ci` → downloads the 33 MP3 samples
-  from the upstream BananaDrum repo (raw.githubusercontent.com, same MIT
+  from the upstream source repository (raw.githubusercontent.com, same MIT
   commit) into `www/sounds/` → `npm run build` (which first runs
   `scripts/generate-sounds.mjs` to write the 4 Cajudrum-only sounds —
   High Surdo rimshot/slap and apito short/long — into `www/sounds/`) → uploads
-  `packages/bananadrum-webapp/www/` as the Pages artifact → deploys.
+  `packages/cajudrum-webapp/www/` as the Pages artifact → deploys.
 - The samples are not stored in this repo because the push tooling is
   text-only; the workflow fetches the upstream ones at deploy time and the
   build generates the Cajudrum-only ones from base64 in the script.
@@ -311,11 +311,11 @@ share links keep working; new note styles only append to the click cycle.
 ## Known issues (pre-existing upstream, NOT caused by the rebrand)
 
 - `npm run lint` fails with 14 errors in untouched upstream files
-  (`bananadrum-core/src/test/lib/set-global-mocks.ts`, `.../mocks/WebAudio.ts`,
-  `.../unit/loadAudio.ts`, `bananadrum-player/src/prod/EventEngine.ts`).
-- `npm run typecheck` fails in the `bananadrum-webapp` workspace: `--jsx` is
+  (`cajudrum-core/src/test/lib/set-global-mocks.ts`, `.../mocks/WebAudio.ts`,
+  `.../unit/loadAudio.ts`, `cajudrum-player/src/prod/EventEngine.ts`).
+- `npm run typecheck` fails in the `cajudrum-webapp` workspace: `--jsx` is
   not set in its tsconfig, and `PackedInstrument` is not exported from
-  `bananadrum-core`. Files involved are byte-identical to upstream.
+  `cajudrum-core`. Files involved are byte-identical to upstream.
 - The rebranded files (`About.tsx`, `track-colour.ts`, `index.ts`,
   `loader.js`) pass ESLint cleanly. CI therefore runs `npm test` + `npm run
   build` only, until these upstream issues are fixed.

@@ -1,0 +1,17 @@
+{
+  "name": "cajudrum-ui",
+  "type": "module",
+  "dependencies": {
+    "cajudrum-core": "*",
+    "cajudrum-player": "*",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.0",
+    "@types/react-dom": "19.2.0"
+  },
+  "exports": {
+    ".": "./src/prod/index.ts"
+  }
+}

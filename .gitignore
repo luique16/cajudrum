@@ -2,5 +2,5 @@ dist
 node_modules
 bundle.js
 tsconfig.tsbuildinfo
-packages/bananadrum-webapp/www/bundle.js.LICENSE.txt
+packages/cajudrum-webapp/www/bundle.js.LICENSE.txt
 .DS_Store

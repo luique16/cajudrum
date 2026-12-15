@@ -17,7 +17,7 @@ jobs:
           cache: npm
       - run: npm ci
       # NOTE: `npm run lint` and `npm run typecheck` currently fail on
-      # pristine upstream BananaDrum files (pre-existing, untouched by the
+      # pristine upstream files (pre-existing, untouched by the
       # rebrand — see SPEC.md). They are not run here until that is fixed.
       - run: npm test
       - run: npm run build

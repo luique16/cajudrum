@@ -2,7 +2,7 @@
 
 ## What this repo is
 
-Caju Drum is a rethemed clone of BananaDrum (MIT, © 2022 James Stevenson).
+Caju Drum is a rethemed version of the original sequencer (MIT, © 2022 James Stevenson).
 Keep the original `LICENSE` file verbatim and the attribution in `README.md`.
 Never remove the original author's copyright or claim the original code as ours.
 
@@ -11,23 +11,23 @@ Never remove the original author's copyright or claim the original code as ours.
 1. **Never break the build or the tests.** Before opening a PR or pushing,
    run `npm test` and `npm run build`. Both must pass.
    (`npm run lint` and `npm run typecheck` currently fail on pristine upstream
-   files — a pre-existing BananaDrum issue, not caused by the rebrand. Do not
+   files — a pre-existing upstream issue, not caused by the rebrand. Do not
    "fix" CI by hiding them; fix the upstream files themselves in a later issue.)
 2. **No new features in the v1 retheme unless asked.** The v1 scope is: exact
-   BananaDrum clone + caju retheme only. Corrections and new features go through
+   existing sequencer + caju retheme only. Corrections and new features go through
    issues / WhatsApp requests from Quito, one at a time.
-3. **Keep the workspace names** (`bananadrum-core`, `bananadrum-player`,
-   `bananadrum-ui`, `bananadrum-webapp`). Renaming them breaks the build.
-   The rebrand is only in visible strings, colours, logo and docs.
-4. **Keep `packages/bananadrum-webapp/www/` deployable from a subpath.**
+3. **Use the Cajudrum workspace names** (`cajudrum-core`, `cajudrum-player`,
+   `cajudrum-ui`, `cajudrum-webapp`) consistently across manifests, imports,
+   and TypeScript references.
+4. **Keep `packages/cajudrum-webapp/www/` deployable from a subpath.**
    The site lives at `https://luique16.github.io/cajudrum/` (a subpath, not a
    domain root), so never use root-absolute asset paths like `/bundle.js`.
    Use relative paths (`bundle.js`, `images/caju.svg`, `sounds/*.mp3`).
 5. **Sounds are binary and are NOT in this repo.** The push tooling is
    text-only. The Pages workflow (`.github/workflows/pages.yml`) downloads the
-   33 MP3s from the upstream BananaDrum repo at deploy time. Do not try to
+   33 MP3s from the upstream source repository at deploy time. Do not try to
    commit MP3s through the snapshot push — it rejects non-UTF-8 content.
-   Locally, the samples live in `packages/bananadrum-webapp/www/sounds/`
+   Locally, the samples live in `packages/cajudrum-webapp/www/sounds/`
    (copied from the upstream clone) so `npm run dev` / `npm run build` work.
    Exception: the 4 Cajudrum-only sounds (High Surdo rimshot/slap — surdo
    de terceira is High, segunda is Mid, primeira is Low — and the

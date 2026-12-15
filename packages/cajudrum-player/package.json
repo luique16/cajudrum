@@ -1,0 +1,11 @@
+{
+  "name": "cajudrum-player",
+  "type": "module",
+  "dependencies": {
+    "cajudrum-core": "*"
+  },
+  "exports": {
+    ".": "./src/prod/index.ts",
+    "./types": "./src/prod/types.ts"
+  }
+}
