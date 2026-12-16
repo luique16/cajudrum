@@ -15,6 +15,7 @@ import { ArrangementControlsTop } from './ArrangementControlsTop.js';
 import { ArrangementControlsBottom } from './ArrangementControlsBottom.js';
 import { Guiderail } from '../guiderail/Guiderail.js';
 import { TimelineRuler } from './TimelineRuler.js';
+import { ShortcutsPanel } from '../ShortcutsPanel.js';
 
 
 export const ArrangementPlayerContext = createContext<ArrangementPlayer>(null);
@@ -103,6 +104,9 @@ export function ArrangementViewer({arrangementPlayer}:{arrangementPlayer:Arrange
         </Overlay>
         <Overlay name="beat_saves">
           <BeatSavesPanel />
+        </Overlay>
+        <Overlay name="shortcuts">
+          <ShortcutsPanel />
         </Overlay>
         <BeatSavesToast />
       </div>

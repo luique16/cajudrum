@@ -549,6 +549,8 @@ So we're putting them in each track-viewer, where we can position them with no p
   border-color: var(--dark-gray);
   text-align: center;
   background-color: white;
+  position: relative;
+  z-index: 1;
 }
 
 .timeline-step:nth-child(4n + 1) {
@@ -558,6 +560,54 @@ So we're putting them in each track-viewer, where we can position them with no p
 .timeline-step.start-of-bar:not(:first-child) {
   border-left: 5pt solid var(--dark-gray);
   font-weight: 800;
+}
+
+.timeline-loop-region {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background-color: rgba(217, 56, 43, .16);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.timeline-marker {
+  position: absolute;
+  top: 0;
+  z-index: 4;
+  width: 12pt;
+  height: 100%;
+  transform: translateX(-50%);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.timeline-marker::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5pt;
+  width: 2pt;
+  background-color: var(--yellow);
+  box-shadow: 0 0 2px white;
+}
+
+.timeline-marker::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 1pt;
+  width: 0;
+  height: 0;
+  border-left: 5pt solid transparent;
+  border-right: 5pt solid transparent;
+  border-top: 7pt solid var(--yellow);
+}
+
+.timeline-marker-end::after {
+  border-top: 0;
+  border-bottom: 7pt solid var(--secondary-orange);
 }
 
 .timeline-playhead {
@@ -834,6 +884,59 @@ So we're putting them in each track-viewer, where we can position them with no p
 
 .overlay.hidden {
   display: none;
+}
+
+.shortcuts-overlay-backdrop {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100%;
+  padding: 18pt;
+  box-sizing: border-box;
+  background-color: rgba(25, 30, 25, .48);
+}
+
+.shortcuts-panel {
+  width: min(680pt, 100%);
+  max-height: 90%;
+  overflow: auto;
+  padding: 18pt;
+  border: var(--thick-border);
+  border-radius: 18pt;
+  box-sizing: border-box;
+  background-color: var(--lighter-yellow);
+  box-shadow: 0 8pt 30pt rgba(0, 0, 0, .22);
+}
+
+.shortcuts-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12pt;
+}
+
+.shortcuts-header h2 {
+  margin: 0;
+}
+
+.shortcuts-list {
+  display: grid;
+  grid-template-columns: minmax(145pt, .8fr) 1.4fr;
+  gap: 7pt 14pt;
+  margin: 18pt 0;
+}
+
+.shortcuts-list dt {
+  font-weight: 800;
+}
+
+.shortcuts-list dd {
+  margin: 0;
+}
+
+button.push-button.shortcuts-done {
+  display: block;
+  margin: 0 auto;
 }
 
 .viewport-wrapper {

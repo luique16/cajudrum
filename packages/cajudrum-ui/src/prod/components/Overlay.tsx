@@ -95,3 +95,7 @@ export function closeAllOverlays(): void {
   for (const name in overlayStates)
     overlayStates[name].visible = false;
 }
+
+export function hasOpenOverlay(): boolean {
+  return Object.values(overlayStates).some(state => state.visible);
+}

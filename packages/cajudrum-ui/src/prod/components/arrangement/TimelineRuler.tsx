@@ -23,9 +23,20 @@ export function TimelineRuler({
 }): JSX.Element {
   const {timeParams} = arrangementPlayer.arrangement;
   const timings = useStateSubscription(timeParams, params => params.timings.map(timing => timing));
+  const loopMarkers = useStateSubscription(
+    arrangementPlayer.loopMarkersPublisher,
+    () => arrangementPlayer.loopMarkers
+  );
   const gridRef = useRef<HTMLDivElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
-  const pointerId = useRef<number|null>(null);
+  const gestureRef = useRef<{
+    pointerId:number
+    mode:'start'|'end'|'both'|'start-handle'|'end-handle'|'pending-touch'
+    startIndex:number
+    moved:boolean
+    startX:number
+    longPressTimer:number|null
+  }|null>(null);
   const resumeAfterScrub = useRef(false);
 
   useEffect(() => {
@@ -42,11 +53,12 @@ export function TimelineRuler({
       const gridStart = grid.firstElementChild?.getBoundingClientRect().left ?? gridRect.left;
       const wrapperRect = wrapper.getBoundingClientRect();
       const bodyRect = body.getBoundingClientRect();
+      const steps = grid.querySelectorAll('.timeline-step');
       const stepPosition = progress * timings.length;
       const stepIndex = Math.min(timings.length - 1, Math.floor(stepPosition));
       const stepFraction = stepPosition - stepIndex;
-      const step = grid.children[stepIndex] as HTMLElement|undefined;
-      const nextStep = grid.children[stepIndex + 1] as HTMLElement|undefined;
+      const step = steps[stepIndex] as HTMLElement|undefined;
+      const nextStep = steps[stepIndex + 1] as HTMLElement|undefined;
       const stepRect = step?.getBoundingClientRect();
       const nextStepLeft = nextStep?.getBoundingClientRect().left ?? stepRect?.right ?? gridStart;
       const playheadPosition = stepRect
@@ -76,47 +88,132 @@ export function TimelineRuler({
     };
   }, [arrangementPlayer, animationEngine, timings, wrapperRef]);
 
-  const seekAt = (clientX:number) => {
+  const indexAt = (clientX:number) => {
     const grid = gridRef.current;
     if (!grid || !timings.length)
-      return;
+      return 0;
 
-    const steps = Array.from(grid.children) as HTMLElement[];
-    const index = steps.findIndex((step, stepIndex) => {
-      if (stepIndex === steps.length - 1)
-        return true;
+    const steps = Array.from(grid.querySelectorAll('.timeline-step')) as HTMLElement[];
+    const foundIndex = steps.findIndex(step => {
       const rect = step.getBoundingClientRect();
-      return clientX < (rect.left + rect.right) / 2;
+      return clientX < rect.right;
     });
-    arrangementPlayer.seek(timings[index]);
+    return foundIndex === -1 ? steps.length : foundIndex;
   };
 
   const onPointerDown = (event:React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || !timings.length)
+    if ((event.button !== 0 && event.button !== 2) || !timings.length)
       return;
 
     event.preventDefault();
-    pointerId.current = event.pointerId;
-    resumeAfterScrub.current = eventEngine.state === 'playing';
+    const rawIndex = Math.min(timings.length, indexAt(event.clientX));
+    const index = Math.min(timings.length - 1, rawIndex);
+    const marker = (event.target as HTMLElement).closest<HTMLElement>('[data-marker]');
+    const isEndGesture = event.button === 2 || event.shiftKey;
+    const mode = marker
+      ? marker.dataset.marker === 'start' ? 'start-handle' : 'end-handle'
+      : isEndGesture ? 'end' : event.pointerType === 'touch' ? 'pending-touch' : 'start';
+    const gesture = {
+      pointerId:event.pointerId,
+      mode,
+      startIndex:index,
+      moved:false,
+      startX:event.clientX,
+      longPressTimer:null as number|null
+    };
+    gestureRef.current = gesture;
+    resumeAfterScrub.current = !marker && !isEndGesture && eventEngine.state === 'playing';
     if (resumeAfterScrub.current)
       eventEngine.stop();
     onInteraction();
     event.currentTarget.setPointerCapture(event.pointerId);
-    seekAt(event.clientX);
+
+    if (mode === 'start') {
+      arrangementPlayer.setLoopStart(index);
+      arrangementPlayer.seek(timings[index]);
+    } else if (mode === 'end') {
+      arrangementPlayer.setLoopEnd(rawIndex);
+    } else if (mode === 'pending-touch') {
+      gesture.longPressTimer = window.setTimeout(() => {
+        if (gestureRef.current !== gesture || gesture.moved)
+          return;
+        gesture.mode = 'end';
+        arrangementPlayer.setLoopEnd(index);
+      }, 500);
+    }
   };
 
   const onPointerMove = (event:React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerId === pointerId.current)
-      seekAt(event.clientX);
-  };
-
-  const finishScrub = (event:React.PointerEvent<HTMLDivElement>, seekFinalPosition:boolean) => {
-    if (event.pointerId !== pointerId.current)
+    const gesture = gestureRef.current;
+    if (!gesture || event.pointerId !== gesture.pointerId)
       return;
 
-    if (seekFinalPosition)
-      seekAt(event.clientX);
-    pointerId.current = null;
+    const rawIndex = Math.min(timings.length, indexAt(event.clientX));
+    const index = Math.min(timings.length - 1, rawIndex);
+    let touchDrag = false;
+    if (!gesture.moved && Math.abs(event.clientX - gesture.startX) > 4) {
+      gesture.moved = true;
+      if (gesture.longPressTimer !== null) {
+        window.clearTimeout(gesture.longPressTimer);
+        gesture.longPressTimer = null;
+      }
+      if (gesture.mode === 'pending-touch') {
+        gesture.mode = 'both';
+        touchDrag = true;
+      }
+    }
+
+    if (!gesture.moved)
+      return;
+    if (gesture.mode === 'start') {
+      gesture.mode = 'both';
+      arrangementPlayer.setLoopMarkers(gesture.startIndex, Math.max(gesture.startIndex + 1, rawIndex));
+    } else if (gesture.mode === 'both') {
+      arrangementPlayer.setLoopMarkers(gesture.startIndex, Math.max(gesture.startIndex + 1, rawIndex));
+      if (touchDrag)
+        arrangementPlayer.seek(timings[gesture.startIndex]);
+    } else if (gesture.mode === 'end' || gesture.mode === 'end-handle') {
+      arrangementPlayer.setLoopEnd(rawIndex);
+    } else if (gesture.mode === 'start-handle') {
+      arrangementPlayer.setLoopStart(index);
+    }
+  };
+
+  const finishScrub = (event:React.PointerEvent<HTMLDivElement>, commitFinalPosition = false) => {
+    const gesture = gestureRef.current;
+    if (!gesture || event.pointerId !== gesture.pointerId)
+      return;
+
+    if (commitFinalPosition && !gesture.moved && Math.abs(event.clientX - gesture.startX) > 4) {
+      gesture.moved = true;
+      if (gesture.mode === 'start' || gesture.mode === 'pending-touch') {
+        gesture.mode = 'both';
+        arrangementPlayer.setLoopMarkers(gesture.startIndex, Math.max(gesture.startIndex + 1, indexAt(event.clientX)));
+        if (event.pointerType === 'touch')
+          arrangementPlayer.seek(timings[gesture.startIndex]);
+      }
+    } else if (commitFinalPosition && gesture.moved) {
+      const rawIndex = Math.min(timings.length, indexAt(event.clientX));
+      if (gesture.mode === 'both')
+        arrangementPlayer.setLoopMarkers(gesture.startIndex, Math.max(gesture.startIndex + 1, rawIndex));
+      else if (gesture.mode === 'end' || gesture.mode === 'end-handle')
+        arrangementPlayer.setLoopEnd(rawIndex);
+      else if (gesture.mode === 'start-handle')
+        arrangementPlayer.setLoopStart(Math.min(timings.length - 1, rawIndex));
+    }
+
+    if (gesture.longPressTimer !== null)
+      window.clearTimeout(gesture.longPressTimer);
+    if (!gesture.moved && gesture.mode === 'pending-touch') {
+      arrangementPlayer.setLoopStart(gesture.startIndex);
+      arrangementPlayer.seek(timings[gesture.startIndex]);
+    } else if (!gesture.moved && gesture.mode === 'start-handle') {
+      arrangementPlayer.setLoopStart(null);
+    } else if (!gesture.moved && gesture.mode === 'end-handle') {
+      arrangementPlayer.setLoopEnd(null);
+    }
+
+    gestureRef.current = null;
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
     if (resumeAfterScrub.current) {
@@ -137,8 +234,9 @@ export function TimelineRuler({
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={event => finishScrub(event, true)}
-          onPointerCancel={event => finishScrub(event, false)}
-          onLostPointerCapture={event => finishScrub(event, false)}
+          onPointerCancel={event => finishScrub(event)}
+          onLostPointerCapture={event => finishScrub(event)}
+          onContextMenu={event => event.preventDefault()}
           role="slider"
           aria-label="Posição na linha do tempo"
           aria-valuemin={0}
@@ -150,6 +248,34 @@ export function TimelineRuler({
               {step === 1 ? bar : ''}
             </div>
           ))}
+          {(loopMarkers.start !== null || loopMarkers.end !== null) && (
+            <div
+              className="timeline-loop-region"
+              style={{
+                left:`${((loopMarkers.start ?? 0) / timings.length) * 100}%`,
+                width:`${(((loopMarkers.end ?? timings.length) - (loopMarkers.start ?? 0)) / timings.length) * 100}%`
+              }}
+              aria-hidden="true"
+            />
+          )}
+          {loopMarkers.start !== null && (
+            <div
+              className="timeline-marker timeline-marker-start"
+              data-marker="start"
+              role="button"
+              aria-label="Marcador de início; arraste para ajustar ou clique para remover"
+              style={{left:`${(loopMarkers.start / timings.length) * 100}%`}}
+            />
+          )}
+          {loopMarkers.end !== null && (
+            <div
+              className="timeline-marker timeline-marker-end"
+              data-marker="end"
+              role="button"
+              aria-label="Marcador de fim; arraste para ajustar ou clique para remover"
+              style={{left:`${(loopMarkers.end / timings.length) * 100}%`}}
+            />
+          )}
         </div>
       </div>
       <div
