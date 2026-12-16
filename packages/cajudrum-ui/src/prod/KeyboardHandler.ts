@@ -66,7 +66,7 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
           if (event.shiftKey)
             arrangementPlayer.setLoopEnd(null);
           else
-            arrangementPlayer.setLoopEnd(getCurrentStepIndex());
+            arrangementPlayer.setLoopEnd(getCurrentStepIndex() + 1);
           event.preventDefault();
         }
         break;

@@ -108,11 +108,15 @@ export function createTimeCoordinator(timeParams:TimeParamsView): TimeCoordinato
     let cursor = offsetStart;
 
     while (cursor < offsetEnd) {
-      const loopNumber = Math.floor((cursor - loopStart) / loopLength);
-      const loopPosition = positiveModulo(cursor - loopStart, loopLength);
+      const {loopNumber, loopPosition} = getLoopPosition(cursor, loopStart, loopLength);
       const intervalStart = loopStart + loopPosition;
-      const segmentLength = Math.min(offsetEnd - cursor, loopEnd - intervalStart);
-      const nextCursor = cursor + segmentLength;
+      const timeToLoopEnd = loopEnd - intervalStart;
+      const timeToIntervalEnd = offsetEnd - cursor;
+      const reachesLoopEnd = timeToLoopEnd <= timeToIntervalEnd;
+      const segmentLength = Math.min(timeToIntervalEnd, timeToLoopEnd);
+      const nextCursor = reachesLoopEnd
+        ? loopStart + ((loopNumber + 1) * loopLength)
+        : cursor + segmentLength;
       if (!(segmentLength > 0) || !(nextCursor > cursor)) {
         const nextLoopStart = loopStart + ((loopNumber + 1) * loopLength);
         if (!(nextLoopStart > cursor))
@@ -296,7 +300,7 @@ export function createTimeCoordinator(timeParams:TimeParamsView): TimeCoordinato
 
   function getArrangementPosition(realTime:number): RealTime {
     const {start, length} = getLoopBounds();
-    return start + positiveModulo(realTime + offset - start, length);
+    return start + getLoopPosition(realTime + offset, start, length).loopPosition;
   }
 
 
@@ -328,6 +332,26 @@ function calcNoteTimes({timeSignature, tempo, pulse, stepResolution}:TimeParamsV
   return {secondsPerBar, secondsPerStep};
 }
 
-function positiveModulo(value:number, divisor:number): number {
-  return ((value % divisor) + divisor) % divisor;
+function getLoopPosition(time:number, loopStart:number, loopLength:number): {loopNumber:number, loopPosition:number} {
+  const nearestLoopNumber = Math.round((time - loopStart) / loopLength);
+  const nearestBoundary = loopStart + (nearestLoopNumber * loopLength);
+  const tolerance = Number.EPSILON * Math.max(1, Math.abs(time), Math.abs(nearestBoundary), Math.abs(loopLength)) * 4;
+
+  if (Math.abs(time - nearestBoundary) <= tolerance) {
+    if (time < nearestBoundary) {
+      const loopNumber = nearestLoopNumber - 1;
+      return {
+        loopNumber,
+        loopPosition:time - (loopStart + (loopNumber * loopLength))
+      };
+    }
+
+    return {loopNumber:nearestLoopNumber, loopPosition:time - nearestBoundary};
+  }
+
+  const loopNumber = Math.floor((time - loopStart) / loopLength);
+  return {
+    loopNumber,
+    loopPosition:time - (loopStart + (loopNumber * loopLength))
+  };
 }
