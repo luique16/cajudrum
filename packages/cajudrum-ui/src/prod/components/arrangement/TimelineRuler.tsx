@@ -42,7 +42,17 @@ export function TimelineRuler({
       const gridStart = grid.firstElementChild?.getBoundingClientRect().left ?? gridRect.left;
       const wrapperRect = wrapper.getBoundingClientRect();
       const bodyRect = body.getBoundingClientRect();
-      playhead.style.left = `${gridStart - bodyRect.left + progress * grid.scrollWidth}px`;
+      const stepPosition = progress * timings.length;
+      const stepIndex = Math.min(timings.length - 1, Math.floor(stepPosition));
+      const stepFraction = stepPosition - stepIndex;
+      const step = grid.children[stepIndex] as HTMLElement|undefined;
+      const nextStep = grid.children[stepIndex + 1] as HTMLElement|undefined;
+      const stepRect = step?.getBoundingClientRect();
+      const nextStepLeft = nextStep?.getBoundingClientRect().left ?? stepRect?.right ?? gridStart;
+      const playheadPosition = stepRect
+        ? stepRect.left + stepFraction * (nextStepLeft - stepRect.left)
+        : gridStart;
+      playhead.style.left = `${playheadPosition - bodyRect.left}px`;
       playhead.style.top = `${wrapperRect.top - bodyRect.top}px`;
       grid.setAttribute('aria-valuenow', String(Math.min(timings.length - 1, Math.round(progress * timings.length))));
     };
@@ -71,10 +81,13 @@ export function TimelineRuler({
     if (!grid || !timings.length)
       return;
 
-    const rect = grid.getBoundingClientRect();
-    const gridStart = grid.firstElementChild?.getBoundingClientRect().left ?? rect.left;
-    const stepWidth = grid.scrollWidth / timings.length;
-    const index = Math.max(0, Math.min(timings.length - 1, Math.round((clientX - gridStart) / stepWidth)));
+    const steps = Array.from(grid.children) as HTMLElement[];
+    const index = steps.findIndex((step, stepIndex) => {
+      if (stepIndex === steps.length - 1)
+        return true;
+      const rect = step.getBoundingClientRect();
+      return clientX < (rect.left + rect.right) / 2;
+    });
     arrangementPlayer.seek(timings[index]);
   };
 
