@@ -21,9 +21,10 @@ export function ShortcutsPanel(): JSX.Element {
         </header>
         <dl className="shortcuts-list">
           <dt>Espaço</dt><dd>Tocar / parar</dd>
-          <dt>Clique na régua</dt><dd>Marcar início e posicionar o playhead</dd>
+          <dt>Clique na régua</dt><dd>Ir para o ponto uma vez, sem marcar início</dd>
           <dt>Shift+clique ou clique direito</dt><dd>Marcar fim</dd>
           <dt>Arrastar na régua</dt><dd>Marcar início e fim</dd>
+          <dt>Toque simples / toque longo</dt><dd>Ir para o ponto uma vez / marcar fim</dd>
           <dt>I / O</dt><dd>Marcar início / fim na posição atual</dd>
           <dt>Shift+I / Shift+O</dt><dd>Remover marcador de início / fim</dd>
           <dt>Home</dt><dd>Limpar marcadores e voltar ao começo</dd>
