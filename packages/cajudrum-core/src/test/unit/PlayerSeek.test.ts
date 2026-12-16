@@ -28,7 +28,7 @@ describe('TimeCoordinator seeking', () => {
     eventEngine.time = 0;
   });
 
-  it('starts from the selected step and wraps to the arrangement start', () => {
+  it('seeks from the selected step without adding markers and wraps to the arrangement start', () => {
     const timeCoordinator = createTimeCoordinator(createTimeParams('4/4', 120, 2, '1/4', 16));
 
     timeCoordinator.seek({bar: 2, step: 1});
