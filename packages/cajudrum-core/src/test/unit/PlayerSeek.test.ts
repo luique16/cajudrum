@@ -94,6 +94,39 @@ describe('TimeCoordinator seeking', () => {
     }
   });
 
+  it.each([60, 110, 120, 180])('schedules the cycle-start event once per cycle at %i BPM, with and without markers', tempo => {
+    for (const useMarkers of [false, true]) {
+      eventEngine.time = 0;
+      const timeCoordinator = createTimeCoordinator(createTimeParams('4/4', tempo, 1, '1/4', 16));
+      if (useMarkers)
+        timeCoordinator.setLoopMarkers(0, 16);
+
+      const loopLength = timeCoordinator.realTimeLength;
+      const cycleCount = 100;
+      const lookahead = 0.25;
+      const loopFrequency = 0.125;
+      let timeCovered = 0;
+      const scheduledCycles:number[] = [];
+
+      for (let iteration = 0; timeCovered < cycleCount * loopLength + lookahead; iteration++) {
+        const requestEnd = (iteration * loopFrequency) + lookahead;
+        const interval = {start:timeCovered, end:requestEnd};
+        timeCoordinator.convertToLoopIntervals(interval).forEach(({loopNumber, start, end}) => {
+          if (start <= 0 && 0 < end) {
+            const eventTime = timeCoordinator.convertToAudioTime(0, loopNumber);
+            expect(eventTime).toBeGreaterThanOrEqual(interval.start - 1e-10);
+            expect(eventTime).toBeLessThan(interval.end + 1e-10);
+            if (loopNumber < cycleCount)
+              scheduledCycles.push(loopNumber);
+          }
+        });
+        timeCovered = requestEnd;
+      }
+
+      expect(scheduledCycles).toEqual(Array.from({length:cycleCount}, (_, cycle) => cycle));
+    }
+  });
+
   it('uses the arrangement boundary when only one marker is set', () => {
     const withStart = createTimeCoordinator(createTimeParams('4/4', 120, 2, '1/4', 16));
     withStart.setLoopStart(4);
