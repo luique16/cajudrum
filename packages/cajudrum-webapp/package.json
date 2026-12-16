@@ -1,0 +1,20 @@
+{
+  "name": "cajudrum-webapp",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "cajudrum-core": "*",
+    "cajudrum-player": "*",
+    "cajudrum-ui": "*"
+  },
+  "devDependencies": {
+    "@types/node": "25.6.0",
+    "@vitejs/plugin-react": "6.0.1",
+    "vite": "8.4.0"
+  }
+}

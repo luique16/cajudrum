@@ -1,6 +1,6 @@
 // Generates the Cajudrum sounds that are not part of the upstream kit.
 //
-// The 33 upstream BananaDrum samples are downloaded by the Pages workflow at
+// The 33 original samples are downloaded by the Pages workflow at
 // deploy time (see AGENTS.md rule 5: sounds are binary and the push tooling
 // for this repo is text-only). The four sounds below were added for
 // Cajudrum after v1, so they cannot come from upstream and cannot be
@@ -42,7 +42,7 @@ const soundsDir = join(
   dirname(fileURLToPath(import.meta.url)),
   '..',
   'packages',
-  'bananadrum-webapp',
+  'cajudrum-webapp',
   'www',
   'sounds'
 );

@@ -11,17 +11,17 @@
     "typescript": "5.8.3"
   },
   "scripts": {
-    "dev": "npm run dev -w bananadrum-webapp",
-    "build": "node scripts/generate-sounds.mjs && npm run build -w bananadrum-webapp",
-    "preview": "npm run preview -w bananadrum-webapp",
-    "test": "npm run test -w bananadrum-core",
+    "dev": "npm run dev -w cajudrum-webapp",
+    "build": "node scripts/generate-sounds.mjs && npm run build -w cajudrum-webapp",
+    "preview": "npm run preview -w cajudrum-webapp",
+    "test": "npm run test -w cajudrum-core",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint ."
   },
   "workspaces": [
-    "packages/bananadrum-core",
-    "packages/bananadrum-player",
-    "packages/bananadrum-ui",
-    "packages/bananadrum-webapp"
+    "packages/cajudrum-core",
+    "packages/cajudrum-player",
+    "packages/cajudrum-ui",
+    "packages/cajudrum-webapp"
   ]
 }

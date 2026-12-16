@@ -11,10 +11,10 @@
     "verbatimModuleSyntax": true
   },
   "references": [
-    { "path": "packages/bananadrum-core" },
-    { "path": "packages/bananadrum-player" },
-    { "path": "packages/bananadrum-ui" },
-    { "path": "packages/bananadrum-webapp" }
+    { "path": "packages/cajudrum-core" },
+    { "path": "packages/cajudrum-player" },
+    { "path": "packages/cajudrum-ui" },
+    { "path": "packages/cajudrum-webapp" }
   ],
   "include": []
 }
