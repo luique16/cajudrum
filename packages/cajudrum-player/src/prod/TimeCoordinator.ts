@@ -22,11 +22,10 @@ export function createTimeCoordinator(timeParams:TimeParamsView): TimeCoordinato
   let offset = 0;
 
   timeParams.subscribe(handleTimeParamsChange);
-  eventEngine.subscribe(handlePlaybackChange)
-
   return {
     get realTimeLength() {return realTimeLength;},
-    convertToRealTime, convertToLoopIntervals, convertToAudioTime, convertToLoopProgress,
+    get currentPosition() {return convertToLoopProgress(eventEngine.getTime()) * realTimeLength;},
+    convertToRealTime, seek, convertToLoopIntervals, convertToAudioTime, convertToLoopProgress,
     subscribe:publisher.subscribe, unsubscribe:publisher.unsubscribe
   };
 
@@ -43,6 +42,13 @@ export function createTimeCoordinator(timeParams:TimeParamsView): TimeCoordinato
   // Converting is currently extremely easy, but will become more complicated with polyrhythms
   function convertToRealTime(timing:Timing): RealTime {
     return (secondsPerBar * (timing.bar - 1)) + (secondsPerStep * (timing.step - 1));
+  }
+
+  function seek(timing:Timing) {
+    const audioTime = eventEngine.getTime();
+    const targetTime = convertToRealTime(timing);
+    offset = targetTime - audioTime;
+    eventEngine.seek(audioTime);
   }
 
   // Takes an interval whose times may be beyond the end of the loop
@@ -161,10 +167,6 @@ export function createTimeCoordinator(timeParams:TimeParamsView): TimeCoordinato
   }
 
 
-  function handlePlaybackChange() {
-    if (eventEngine.state !== 'playing')
-      offset = 0;
-  }
 }
 
 

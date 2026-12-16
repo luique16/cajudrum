@@ -29,6 +29,7 @@ const eventEngine:EventEngine = (function(){
   // This means the AudioContext is way ahead in time
   // So we maintain an offset to calculate EventEngine time from AudioContext time
   let offset = 0;
+  let position = 0;
 
   // We ask for events in time-intervals, but never ask for time we've already covered
   let timeCovered = 0;
@@ -46,7 +47,7 @@ const eventEngine:EventEngine = (function(){
 
 
   return {
-    connect, play, stop, getTime,
+    connect, play, stop, seek, getTime,
     subscribe:publisher.subscribe, unsubscribe:publisher.unsubscribe,
     get state():EventEngineState {
       return state;
@@ -72,7 +73,8 @@ const eventEngine:EventEngine = (function(){
   async function play() {
     await ensureContextIsRunning();
     if (nextIterationId === null) {
-      offset = audioContext.currentTime; // should always have timeCovered = 0 at this point
+      offset = audioContext.currentTime - position;
+      timeCovered = position;
       loop();
       state = 'playing';
       publisher.publish();
@@ -82,21 +84,39 @@ const eventEngine:EventEngine = (function(){
 
   function stop() {
     if (nextIterationId !== null) {
+      position = getTime();
       clearScheduledEvents();
       clearTimeout(nextIterationId);
       nextIterationId = null;
-      timeCovered = 0;
+      timeCovered = position;
       state = 'stopped';
       callOnStopCallbacks();
       publisher.publish();
     }
   }
 
+  function seek(time: number) {
+    if (!Number.isFinite(time) || time < 0)
+      throw new RangeError('Seek time must be a non-negative finite number');
+
+    clearScheduledEvents();
+    position = time;
+    timeCovered = time;
+
+    if (nextIterationId !== null) {
+      clearTimeout(nextIterationId);
+      offset = audioContext.currentTime - position;
+      loop();
+    }
+
+    callOnStopCallbacks();
+    publisher.publish();
+  }
 
   function getTime() {
     if (state === 'playing')
       return audioContext.currentTime - offset;
-    return 0;
+    return position;
   }
 
 
@@ -213,12 +233,12 @@ const eventEngine:EventEngine = (function(){
 
 
   function clearScheduledEvents(): void {
-    scheduledAudioEvents.forEach(({audioBufferPlayer}) => audioBufferPlayer.stop());
-    scheduledCallbackEvents.forEach(({timeoutId}) => clearTimeout(timeoutId));
-    scheduledMuteEvents.forEach(({timeoutId}) => clearTimeout(timeoutId));
-    scheduledAudioEvents.splice(0);
-    scheduledCallbackEvents.splice(0);
-    scheduledMuteEvents.splice(0);
+    const audioEvents = scheduledAudioEvents.splice(0);
+    const callbackEvents = scheduledCallbackEvents.splice(0);
+    const muteEvents = scheduledMuteEvents.splice(0);
+    audioEvents.forEach(({audioBufferPlayer}) => audioBufferPlayer.stop());
+    callbackEvents.forEach(({timeoutId}) => clearTimeout(timeoutId));
+    muteEvents.forEach(({timeoutId}) => clearTimeout(timeoutId));
   }
 
 

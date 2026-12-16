@@ -14,6 +14,7 @@ import { useSubscription } from '../../hooks/useSubscription.js';
 import { ArrangementControlsTop } from './ArrangementControlsTop.js';
 import { ArrangementControlsBottom } from './ArrangementControlsBottom.js';
 import { Guiderail } from '../guiderail/Guiderail.js';
+import { TimelineRuler } from './TimelineRuler.js';
 
 
 export const ArrangementPlayerContext = createContext<ArrangementPlayer>(null);
@@ -38,7 +39,7 @@ export function ArrangementViewer({arrangementPlayer}:{arrangementPlayer:Arrange
   const updateNoteWidth = () => setNoteWidth(getNoteWidth(ref.current));
   const contentWidthPublisher = createPublisher();
 
-  const {trackViewerCallbacks, handleWheel, onScrollbarGrab} = useAutoFollow(animationEngine, arrangementPlayer, ref);
+  const {trackViewerCallbacks, handleWheel, onScrollbarGrab, onTimelineInteraction} = useAutoFollow(animationEngine, arrangementPlayer, ref);
 
   useSubscription(arrangementPlayer, () => setTrackPlayerCount(arrangementPlayer.trackPlayers.size));
   useSubscription(arrangement.timeParams, () => setTimeout(() => {
@@ -70,6 +71,13 @@ export function ArrangementViewer({arrangementPlayer}:{arrangementPlayer:Arrange
               onScroll={updateScrollShadows}
               onWheel={handleWheel}
             >
+              <TimelineRuler
+                arrangementPlayer={arrangementPlayer}
+                animationEngine={animationEngine}
+                wrapperRef={ref}
+                trackCount={arrangement.tracks.length}
+                onInteraction={onTimelineInteraction}
+              />
               <Guiderail arrangement={arrangement} />
               {
                 arrangement.tracks
@@ -142,7 +150,11 @@ function getNoteWidth(trackViewersWrapper: HTMLElement): number {
 
 function autoFollow(wrapper:HTMLDivElement, arrangementPlayer:ArrangementPlayer, realTime:RealTime) {
   const distanceMultiplier = arrangementPlayer.convertToLoopProgress(realTime);
-  wrapper.scrollLeft = (distanceMultiplier * wrapper.scrollWidth) - (wrapper.offsetWidth / 2);
+  const timelineGrid = wrapper.querySelector('.timeline-step-grid') as HTMLDivElement;
+  const gridStart = timelineGrid.firstElementChild.getBoundingClientRect().left;
+  const gridOffset = gridStart - wrapper.getBoundingClientRect().left + wrapper.scrollLeft;
+  const playheadPosition = gridOffset + distanceMultiplier * timelineGrid.scrollWidth;
+  wrapper.scrollLeft = playheadPosition - (wrapper.offsetWidth / 2);
 }
 
 
@@ -169,6 +181,7 @@ function useAutoFollow(animationEngine: AnimationEngine, arrangementPlayer: Arra
   return {
     handleWheel: autoFollowIsOn ? (event:React.WheelEvent<HTMLDivElement>) => event.deltaX > 6 && setAutoFollow(false) : undefined,
     onScrollbarGrab: autoFollowIsOn ? () => setAutoFollow(false) : undefined,
+    onTimelineInteraction: () => setAutoFollow(false),
     trackViewerCallbacks: useTrackViewerTouchInterpretation(autoFollowIsOn, setAutoFollow)
   }
 }

@@ -516,6 +516,73 @@ So we're putting them in each track-viewer, where we can position them with no p
   text-align: center;
 }
 
+.timeline-ruler {
+  min-width: 100%;
+  height: 24pt;
+}
+
+.timeline-ruler-meta {
+  position: absolute;
+  left: 0;
+  width: var(--track-meta-width);
+  height: 24pt;
+  box-sizing: border-box;
+  border-right: var(--thick-border);
+  background-color: var(--lighter-gray);
+  z-index: 100;
+}
+
+.timeline-step-grid {
+  display: flex;
+  height: 24pt;
+  margin-left: calc(var(--track-meta-width) + var(--thick-border-width));
+  touch-action: none;
+  user-select: none;
+  cursor: col-resize;
+  position: relative;
+  z-index: 30;
+}
+
+.timeline-step {
+  box-sizing: border-box;
+  height: 24pt;
+  line-height: 24pt;
+  border-color: var(--dark-gray);
+  text-align: center;
+  background-color: white;
+}
+
+.timeline-step:nth-child(4n + 1) {
+  background-color: var(--lightest-gray);
+}
+
+.timeline-step.start-of-bar {
+  border-left: 4pt solid var(--dark-gray);
+  font-weight: 800;
+}
+
+.timeline-playhead {
+  position: absolute;
+  z-index: 40;
+  width: 2px;
+  background-color: var(--yellow);
+  box-shadow: 0 0 2px white;
+  pointer-events: none;
+}
+
+.timeline-playhead::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background-color: var(--yellow);
+}
+
 @media only screen and (min-width: 1000px) {
   /* We label the bar numbers always. On smaller screens only, we show the sub-bar labels too */
   .guiderail-timing:not(.start-of-bar) .guiderail-timing-content {

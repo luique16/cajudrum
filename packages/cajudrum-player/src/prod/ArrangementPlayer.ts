@@ -1,5 +1,6 @@
 import type { ArrangementView, RealTime, Timing, TrackView } from 'cajudrum-core/types';
 import { createPublisher } from 'cajudrum-core';
+import { getEventEngine } from './EventEngine.js';
 import { createTimeCoordinator } from './TimeCoordinator.js';
 import { createTrackPlayer } from './TrackPlayer.js';
 import type { ArrangementPlayer, CallbackEvent, Event, Interval, LoopInterval, TrackPlayer } from './types.js';
@@ -7,10 +8,13 @@ import type { ArrangementPlayer, CallbackEvent, Event, Interval, LoopInterval, T
 
 
 export function createArrangementPlayer(arrangement:ArrangementView): ArrangementPlayer {
+  const eventEngine = getEventEngine();
   const timeCoordinator = createTimeCoordinator(arrangement.timeParams);
   const publisher = createPublisher();
   const currentTimingPublisher = createPublisher();
   const audibleTrackPlayersPublisher = createPublisher();
+  const currentPositionPublisher = createPublisher();
+  eventEngine.subscribe(() => currentPositionPublisher.publish());
 
   // We need a TrackPlayer for each Track, and add/remove them when needed
   const trackPlayers:Map<TrackView, TrackPlayer> = new Map();
@@ -27,6 +31,9 @@ export function createArrangementPlayer(arrangement:ArrangementView): Arrangemen
 
   return {
     arrangement, getEvents, onStop, trackPlayers,
+    seek:timeCoordinator.seek,
+    get currentPosition() {return timeCoordinator.currentPosition;},
+    currentPositionPublisher,
     subscribe:publisher.subscribe, unsubscribe:publisher.unsubscribe,
     get currentTiming() {
       return currentTiming;

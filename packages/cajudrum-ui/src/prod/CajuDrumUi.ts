@@ -37,7 +37,7 @@ function initServices(cajuDrumPlayer:CajuDrumPlayer): CajuDrumUiServices {
   const selectionManager = createSelectionManager();
   const modeManager = createModeManager(selectionManager);
 
-  createKeyboardHandler(cajuDrumPlayer.eventEngine, cajuDrumPlayer.cajuDrum, selectionManager, modeManager);
+  createKeyboardHandler(cajuDrumPlayer.eventEngine, cajuDrumPlayer.arrangementPlayer, cajuDrumPlayer.cajuDrum, selectionManager, modeManager);
   createMouseHandler(modeManager, selectionManager);
   initSessionRecovery(cajuDrumPlayer.cajuDrum);
 
