@@ -26,7 +26,7 @@ sharing via URL, the 33 bateria samples, the demo song, and all tests.
 |---|---|
 | `packages/cajudrum-webapp/www/style.css` | `:root` palette: `--yellow #FFDE00` → `#D9382B` (caju red), `--light-yellow #FFE739` → `#F2762E` (orange), `--lighter-yellow #FFEB64` → `#F2A0A0` (pink), `--green #006666` → `#3E7A3A` (leaf), `--dark-green #005151` → `#2F5E2C`, `--darker-green #003737` → `#24471F`, `--light-green #0A7B7B` → `#5A9A52`, `--lighter-green #238B8B` → `#7FB877`, `--lightest-green #62BBBB` → `#A8D3A0`, `--secondary-yellow rgb(255,244,122)` → `rgb(242,160,160)` |
 | `packages/cajudrum-ui/src/prod/track-colour.ts` | Track colour groups: `yellow` (hsl 52–67) → caju reds (hsl 8–28); `green` (hsl 162–182) → leaf greens (hsl 100–110) |
-| `packages/cajudrum-webapp/www/index.html` | Title/og → Caju Drum, `og:url` → `https://luique16.github.io/cajudrum/`, `og:image` → `images/caju.svg`, favicon → `images/caju.svg`, logo `banana-with-feet.svg` → `images/caju.svg`, heading → "Welcome to Caju Drum!" |
+| `packages/cajudrum-webapp/www/index.html` | Title/og → Caju Drum, `og:url` → `https://luique16.github.io/cajudrum/`, `og:image` → `images/caju.svg`, favicon → `images/caju.svg`, logo `banana-with-feet.svg` → `images/caju.svg`, heading → "Bem-vindo ao Cajudrum!" |
 | `packages/cajudrum-webapp/index.html` (dev) | Same title/logo/favicon/heading changes |
 | `packages/cajudrum-webapp/www/images/caju.svg` | **New:** simple cashew logo (red fruit, green leaf, golden nut) — replaced 2026-12-10 by a fruit-only logo, see "Visual refresh" below |
 
