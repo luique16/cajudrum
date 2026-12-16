@@ -1,4 +1,5 @@
 import type { EventEngine } from 'cajudrum-player/types';
+import type { ArrangementPlayer } from 'cajudrum-player/types';
 import { closeAllOverlays, toggleOverlay } from './components/Overlay.js';
 import {
   beatSaves,
@@ -13,7 +14,7 @@ import type { CajuDrum } from 'cajudrum-core/types';
 import { copySelection, getPastedNotes, type CopiedSelection } from 'cajudrum-core';
 
 
-export function createKeyboardHandler(eventEngine:EventEngine, cajuDrum:CajuDrum, selectionManager:SelectionManager, modeManager:ModeManager) {
+export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer:ArrangementPlayer, cajuDrum:CajuDrum, selectionManager:SelectionManager, modeManager:ModeManager) {
   // The last block the user copied or cut, or null if nothing has been
   // copied yet. Lives here (not in the system clipboard): pasting reads
   // noteStyles straight from it, so it survives the track changing.
@@ -24,6 +25,12 @@ export function createKeyboardHandler(eventEngine:EventEngine, cajuDrum:CajuDrum
 
   function handleKeyDown(event:KeyboardEvent): void {
     switch (event.key) {
+      case 'Home':
+        if (!isTextEditingTarget(event.target)) {
+          arrangementPlayer.seek({bar:1, step:1});
+          event.preventDefault();
+        }
+        break;
       case 'Escape':
         closeAllOverlays();
         selectionManager.deselectAll();
@@ -155,5 +162,12 @@ export function createKeyboardHandler(eventEngine:EventEngine, cajuDrum:CajuDrum
   function handleKeyUp(event:KeyboardEvent): void {
     if (event.key === 'Alt')
       modeManager.deletePolyrhythmMode = false;
+  }
+
+  function isTextEditingTarget(target:EventTarget|null): boolean {
+    return target instanceof HTMLInputElement
+      || target instanceof HTMLTextAreaElement
+      || target instanceof HTMLSelectElement
+      || (target instanceof HTMLElement && target.isContentEditable);
   }
 }

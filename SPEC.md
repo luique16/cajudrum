@@ -204,6 +204,13 @@ feature, in his language; the rest of the UI stays upstream English.
   panel's name field it saves with the typed name. Ctrl+Shift+S always
   opens the panel ("save as"). `preventDefault()` always, so the
   browser's save-page dialog never appears.
+- **Timeline seek:** a step ruler above the tracks shows bar numbers and
+  subdivisions, with a playhead that follows playback. Click or drag the
+  ruler to seek on the step grid; scrubbing suspends scheduling until release
+  and resumes playback if it was already running. Stop preserves the current
+  position, Play continues from it and loops the full arrangement, and Home
+  returns to the first step (except while editing text). Auto-follow tracks
+  the playhead unless the user scrolls or scrubs.
 - **Save name = beat title, synced both ways (2026-12-14 fix):** the
   open save's name and the beat title on the page are one and the
   same, and saving never silently reverts a rename. Renaming by

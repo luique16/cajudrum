@@ -10,6 +10,7 @@ export interface EventEngine extends Subscribable {
   connect(eventSource:EventSource): void
   play(): void
   stop(): void
+  seek(time:RealTime): void
   getTime(): RealTime
   state: EventEngineState
 }
@@ -44,6 +45,9 @@ export interface EventSource {
 export interface ArrangementPlayer extends EventSource, Subscribable {
   arrangement: ArrangementView
   trackPlayers: Map<TrackView, TrackPlayer>
+  seek(timing:Timing): void
+  get currentPosition(): RealTime
+  currentPositionPublisher: Subscribable
   get currentTiming(): Timing
   currentTimingPublisher: Subscribable
   convertToLoopProgress(realTime:RealTime): number
@@ -72,7 +76,9 @@ export interface LoopInterval extends Interval {
 
 export interface TimeCoordinator extends Subscribable {
   readonly realTimeLength: RealTime
+  readonly currentPosition: RealTime
   convertToRealTime(timing:Timing): RealTime
+  seek(timing:Timing): void
   convertToLoopIntervals(interval:Interval): LoopInterval[]
   convertToAudioTime(realTime:RealTime, loopNumber:number): RealTime
   convertToLoopProgress(realTime:RealTime): number //  distance through loop from 0 to 1
