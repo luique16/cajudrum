@@ -14,6 +14,7 @@ export function createArrangementPlayer(arrangement:ArrangementView): Arrangemen
   const currentTimingPublisher = createPublisher();
   const audibleTrackPlayersPublisher = createPublisher();
   const currentPositionPublisher = createPublisher();
+  const loopMarkersPublisher = createPublisher();
   eventEngine.subscribe(() => currentPositionPublisher.publish());
 
   // We need a TrackPlayer for each Track, and add/remove them when needed
@@ -28,10 +29,14 @@ export function createArrangementPlayer(arrangement:ArrangementView): Arrangemen
   let callbackEvents:CallbackEvent[]|null;
   updateCallbackEvents();
   arrangement.timeParams.subscribe(updateCallbackEvents);
+  arrangement.timeParams.subscribe(() => loopMarkersPublisher.publish());
 
   return {
     arrangement, getEvents, onStop, trackPlayers,
-    seek,
+    seek, setLoopStart, setLoopEnd, setLoopMarkers, clearLoopMarkers,
+    get loopMarkers() {return timeCoordinator.loopMarkers;},
+    loopMarkersPublisher,
+    get realTimeLength() {return timeCoordinator.realTimeLength;},
     get currentPosition() {return timeCoordinator.currentPosition;},
     currentPositionPublisher,
     subscribe:publisher.subscribe, unsubscribe:publisher.unsubscribe,
@@ -102,6 +107,7 @@ export function createArrangementPlayer(arrangement:ArrangementView): Arrangemen
 
 
   function onStop() {
+    timeCoordinator.resetToLoopStart();
     currentTiming = null;
     currentTimingPublisher.publish();
     trackPlayers.forEach(trackPlayer => trackPlayer.onStop());
@@ -120,6 +126,26 @@ export function createArrangementPlayer(arrangement:ArrangementView): Arrangemen
     timeCoordinator.seek(timing);
     currentTiming = timing;
     currentTimingPublisher.publish();
+  }
+
+  function setLoopStart(index:number|null) {
+    timeCoordinator.setLoopStart(index);
+    loopMarkersPublisher.publish();
+  }
+
+  function setLoopEnd(index:number|null) {
+    timeCoordinator.setLoopEnd(index);
+    loopMarkersPublisher.publish();
+  }
+
+  function setLoopMarkers(start:number|null, end:number|null) {
+    timeCoordinator.setLoopMarkers(start, end);
+    loopMarkersPublisher.publish();
+  }
+
+  function clearLoopMarkers() {
+    timeCoordinator.clearLoopMarkers();
+    loopMarkersPublisher.publish();
   }
 
 

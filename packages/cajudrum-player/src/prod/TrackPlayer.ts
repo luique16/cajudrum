@@ -68,7 +68,7 @@ export function createTrackPlayer(track:TrackView, timeCoordinator:TimeCoordinat
     const noteIterator = track.getNoteIterator();
     for (const note of noteIterator) {
       const time = noteTimes.get(note);
-      if (time > end)
+      if (time >= end)
         break;
 
       if (time >= start) {

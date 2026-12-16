@@ -27,6 +27,7 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
     switch (event.key) {
       case 'Home':
         if (!isTextEditingTarget(event.target)) {
+          arrangementPlayer.clearLoopMarkers();
           arrangementPlayer.seek({bar:1, step:1});
           event.preventDefault();
         }
@@ -35,6 +36,8 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
         closeAllOverlays();
         selectionManager.deselectAll();
         modeManager.deletePolyrhythmMode = false;
+        arrangementPlayer.clearLoopMarkers();
+        arrangementPlayer.seek({bar:1, step:1});
         break;
       case ' ':
         if (eventEngine.state === 'stopped')
@@ -42,6 +45,26 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
         else
           eventEngine.stop();
         event.preventDefault(); // This is to prevent spaces getting written in number inputs
+        break;
+      case 'i':
+      case 'I':
+        if (!isTextEditingTarget(event.target) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          if (event.shiftKey)
+            arrangementPlayer.setLoopStart(null);
+          else
+            arrangementPlayer.setLoopStart(getCurrentStepIndex());
+          event.preventDefault();
+        }
+        break;
+      case 'o':
+      case 'O':
+        if (!isTextEditingTarget(event.target) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          if (event.shiftKey)
+            arrangementPlayer.setLoopEnd(null);
+          else
+            arrangementPlayer.setLoopEnd(getCurrentStepIndex());
+          event.preventDefault();
+        }
         break;
       case 'Alt':
         modeManager.deletePolyrhythmMode = true;
@@ -169,5 +192,13 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
       || target instanceof HTMLTextAreaElement
       || target instanceof HTMLSelectElement
       || (target instanceof HTMLElement && target.isContentEditable);
+  }
+
+  function getCurrentStepIndex(): number {
+    const stepCount = arrangementPlayer.arrangement.timeParams.timings.length;
+    if (!stepCount)
+      return 0;
+    const stepDuration = arrangementPlayer.realTimeLength / stepCount;
+    return Math.max(0, Math.min(stepCount - 1, Math.floor(arrangementPlayer.currentPosition / stepDuration)));
   }
 }

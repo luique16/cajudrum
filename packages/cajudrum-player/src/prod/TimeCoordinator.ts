@@ -15,6 +15,9 @@ export function createTimeCoordinator(timeParams:TimeParamsView): TimeCoordinato
   const publisher = createPublisher();
   let secondsPerBar:RealTime, secondsPerStep:RealTime, realTimeLength:RealTime;
   setInternalParams(); // Sets the variables above
+  let loopStartIndex:number|null = null;
+  let loopEndIndex:number|null = null;
+  let cachedStepCount = timeParams.timings.length;
 
   // Tempo and length changes incur offset changes
   let cachedTempo = timeParams.tempo;
@@ -24,8 +27,10 @@ export function createTimeCoordinator(timeParams:TimeParamsView): TimeCoordinato
   timeParams.subscribe(handleTimeParamsChange);
   return {
     get realTimeLength() {return realTimeLength;},
-    get currentPosition() {return convertToLoopProgress(eventEngine.getTime()) * realTimeLength;},
-    convertToRealTime, seek, convertToLoopIntervals, convertToAudioTime, convertToLoopProgress,
+    get currentPosition() {return getArrangementPosition(eventEngine.getTime());},
+    get loopMarkers() {return {start:loopStartIndex, end:loopEndIndex};},
+    convertToRealTime, seek, setLoopStart, setLoopEnd, setLoopMarkers, clearLoopMarkers, resetToLoopStart,
+    convertToLoopIntervals, convertToAudioTime, convertToLoopProgress,
     subscribe:publisher.subscribe, unsubscribe:publisher.unsubscribe
   };
 
@@ -46,58 +51,84 @@ export function createTimeCoordinator(timeParams:TimeParamsView): TimeCoordinato
 
   function seek(timing:Timing) {
     const audioTime = eventEngine.getTime();
-    const targetTime = convertToRealTime(timing);
-    offset = targetTime - audioTime;
+    const requestedTime = convertToRealTime(timing);
+    const {start, end} = getLoopBounds();
+    const targetTime = requestedTime >= start && requestedTime < end ? requestedTime : start;
     eventEngine.seek(audioTime);
+    offset = targetTime - audioTime;
+  }
+
+  function setLoopStart(index:number|null) {
+    let start = clampStartIndex(index);
+    const end = loopEndIndex;
+    if (start !== null && end !== null && start >= end)
+      start = end - 1;
+    applyLoopMarkers(start, end);
+  }
+
+  function setLoopEnd(index:number|null) {
+    let end = clampEndIndex(index);
+    let start = loopStartIndex;
+    if (start !== null && end !== null && end <= start)
+      end = start + 1;
+    if (end !== null && start !== null && end > getStepCount())
+      start = getStepCount() - 1;
+    applyLoopMarkers(start, end);
+  }
+
+  function setLoopMarkers(startIndex:number|null, endIndex:number|null) {
+    let start = clampStartIndex(startIndex);
+    let end = clampEndIndex(endIndex);
+    if (start !== null && end !== null && end <= start)
+      end = Math.min(getStepCount(), start + 1);
+    if (start !== null && end !== null && start >= end)
+      start = end - 1;
+    applyLoopMarkers(start, end);
+  }
+
+  function clearLoopMarkers() {
+    applyLoopMarkers(null, null);
+  }
+
+  function resetToLoopStart() {
+    offset = getLoopBounds().start - eventEngine.getTime();
+    publisher.publish();
   }
 
   // Takes an interval whose times may be beyond the end of the loop
-  // And returns up to two intervals with times within the loop
-  // The two new intervals will cover the same total amount of time
+  // And returns intervals with times within the loop
   function convertToLoopIntervals({start, end}:Interval):LoopInterval[] {
     const offsetStart = start + offset;
     const offsetEnd = end + offset;
-    const startLoopNumber = Math.floor(offsetStart / realTimeLength);
-    const endLoopNumber = Math.floor(offsetEnd / realTimeLength);
-    const adjustedStart = offsetStart % realTimeLength;
-    const adjustedEnd = offsetEnd % realTimeLength;
+    const {start:loopStart, end:loopEnd, length:loopLength} = getLoopBounds();
+    const intervals:LoopInterval[] = [];
+    let cursor = offsetStart;
 
-    if (startLoopNumber === endLoopNumber) {
-      return [
-        {
-          loopNumber:startLoopNumber,
-          start:adjustedStart,
-          end:adjustedEnd
-        }
-      ];
+    while (cursor < offsetEnd) {
+      const loopNumber = Math.floor((cursor - loopStart) / loopLength);
+      const loopPosition = positiveModulo(cursor - loopStart, loopLength);
+      const intervalStart = loopStart + loopPosition;
+      const segmentLength = Math.min(offsetEnd - cursor, loopEnd - intervalStart);
+      intervals.push({
+        loopNumber,
+        start:intervalStart,
+        end:intervalStart + segmentLength
+      });
+      cursor += segmentLength;
     }
 
-    // If the end-loop is different to the start-loop, this interval is overflowing the loopNumber
-    // So we return a segment at the end of the loop, and a segment at the beginning
-    // We're assuming at the moment that a note-request-interval is not longer than a loop
-    return [
-      {
-        loopNumber:startLoopNumber,
-        start:adjustedStart,
-        end:realTimeLength
-      },
-      {
-        loopNumber:endLoopNumber,
-        start:0,
-        end:adjustedEnd
-      }
-    ];
+    return intervals;
   }
 
   // Take a time relative to the start of a particular loop
   // And return a time relative to time zero
   function convertToAudioTime(realTime:number, loopNumber:number) {
-    return realTime + (loopNumber * realTimeLength) - offset;
+    return realTime + (loopNumber * getLoopBounds().length) - offset;
   }
 
 
   function convertToLoopProgress(realTime:number): RealTime {
-    return ((realTime + offset) % realTimeLength) / realTimeLength;
+    return getArrangementPosition(realTime) / realTimeLength;
   }
 
 
@@ -118,12 +149,16 @@ export function createTimeCoordinator(timeParams:TimeParamsView): TimeCoordinato
 
   // We must only ever have one timeParam change at a time
   function handleTimeParamsChange() {
+    const oldStepCount = cachedStepCount;
     if (timeParams.tempo !== cachedTempo)
       handleTempoChange(); // MUST call setInternalParams
     else if (timeParams.length !== cachedLength)
       handleLengthChange(); // MUST call setInternalParams
     else
       setInternalParams();
+    const markersChanged = normalizeLoopMarkers();
+    if (markersChanged || oldStepCount !== getStepCount())
+      rescheduleAtCurrentPosition();
     publisher.publish();
   }
 
@@ -147,23 +182,109 @@ export function createTimeCoordinator(timeParams:TimeParamsView): TimeCoordinato
   // We use offset to move back to the correct loop and bar within it
   function handleLengthChange() {
     const oldRealTimeLength = realTimeLength;
+    const audioTime = eventEngine.getTime();
+    const hadMarkers = loopStartIndex !== null || loopEndIndex !== null;
+    const oldPosition = getArrangementPosition(audioTime);
+    const oldVirtualTime = audioTime + offset;
+    const oldLoopBounds = getLoopBounds();
     setInternalParams();
 
-    const audioTime = eventEngine.getTime();
-    const oldOffsetTime = audioTime + offset;
-
-    const oldTimeWithinLoop = oldOffsetTime % oldRealTimeLength;
-    const targetTimeWithinLoop = oldTimeWithinLoop % realTimeLength;
-    let loopsFinished = Math.floor(oldOffsetTime / oldRealTimeLength);
-
-    // Prevent moving earlier into the same loop, which, musically, we've already played
-    if (targetTimeWithinLoop < oldTimeWithinLoop)
-      loopsFinished++;
-
-    const newOffsetTime = (loopsFinished * realTimeLength) + targetTimeWithinLoop;
+    normalizeLoopMarkers();
+    let newOffsetTime:number;
+    if (!hadMarkers) {
+      const oldOffsetTime = audioTime + offset;
+      const oldTimeWithinLoop = oldOffsetTime % oldRealTimeLength;
+      const targetTimeWithinLoop = oldTimeWithinLoop % realTimeLength;
+      let loopsFinished = Math.floor(oldOffsetTime / oldRealTimeLength);
+      if (targetTimeWithinLoop < oldTimeWithinLoop)
+        loopsFinished++;
+      newOffsetTime = (loopsFinished * realTimeLength) + targetTimeWithinLoop;
+    } else {
+      const {start, end, length} = getLoopBounds();
+      const targetPosition = oldPosition >= start && oldPosition < end ? oldPosition : start;
+      const loopNumber = Math.floor((oldVirtualTime - oldLoopBounds.start) / oldLoopBounds.length);
+      newOffsetTime = targetPosition + (loopNumber * length);
+      if (newOffsetTime < oldVirtualTime)
+        newOffsetTime += length;
+    }
     offset = newOffsetTime - audioTime;
 
     cachedLength = timeParams.length; // Everything actually worked fine without this line, which suggests there's an optimisation we could make
+  }
+
+  function applyLoopMarkers(start:number|null, end:number|null) {
+    if (start === loopStartIndex && end === loopEndIndex)
+      return;
+
+    const currentPosition = getArrangementPosition(eventEngine.getTime());
+    loopStartIndex = start;
+    loopEndIndex = end;
+    const {start:loopStart, end:loopEnd} = getLoopBounds();
+    const targetPosition = currentPosition >= loopStart && currentPosition < loopEnd
+      ? currentPosition
+      : loopStart;
+    const audioTime = eventEngine.getTime();
+    eventEngine.seek(audioTime);
+    offset = targetPosition - audioTime;
+    publisher.publish();
+  }
+
+  function normalizeLoopMarkers(): boolean {
+    const stepCount = getStepCount();
+    let start = loopStartIndex;
+    let end = loopEndIndex;
+    if (start !== null)
+      start = Math.max(0, Math.min(stepCount - 1, start));
+    if (end !== null)
+      end = Math.max(1, Math.min(stepCount, end));
+    if (start !== null && end !== null && start >= end) {
+      if (start < stepCount - 1)
+        end = start + 1;
+      else
+        start = stepCount - 1;
+    }
+    cachedStepCount = stepCount;
+    const changed = start !== loopStartIndex || end !== loopEndIndex;
+    loopStartIndex = start;
+    loopEndIndex = end;
+    return changed;
+  }
+
+  function rescheduleAtCurrentPosition() {
+    const audioTime = eventEngine.getTime();
+    const currentPosition = getArrangementPosition(audioTime);
+    const {start, end} = getLoopBounds();
+    const targetPosition = currentPosition >= start && currentPosition < end ? currentPosition : start;
+    eventEngine.seek(audioTime);
+    offset = targetPosition - audioTime;
+  }
+
+  function clampStartIndex(index:number|null): number|null {
+    if (index === null)
+      return null;
+    return Math.max(0, Math.min(getStepCount() - 1, Math.floor(index)));
+  }
+
+  function clampEndIndex(index:number|null): number|null {
+    if (index === null)
+      return null;
+    return Math.max(1, Math.min(getStepCount(), Math.floor(index)));
+  }
+
+  function getStepCount(): number {
+    return timeParams.timings.length;
+  }
+
+  function getLoopBounds() {
+    const stepDuration = realTimeLength / getStepCount();
+    const start = loopStartIndex === null ? 0 : loopStartIndex * stepDuration;
+    const end = loopEndIndex === null ? realTimeLength : loopEndIndex * stepDuration;
+    return {start, end, length:end - start};
+  }
+
+  function getArrangementPosition(realTime:number): RealTime {
+    const {start, length} = getLoopBounds();
+    return start + positiveModulo(realTime + offset - start, length);
   }
 
 
@@ -193,4 +314,8 @@ function calcNoteTimes({timeSignature, tempo, pulse, stepResolution}:TimeParamsV
   const secondsPerBar = secondsPerStep * stepsPerBar;
 
   return {secondsPerBar, secondsPerStep};
+}
+
+function positiveModulo(value:number, divisor:number): number {
+  return ((value % divisor) + divisor) % divisor;
 }

@@ -77,6 +77,13 @@ export function ArrangementControlsTop(): JSX.Element {
         </button>
         <SmallSpacer />
         <ShareButton />
+        <SmallSpacer />
+        <button
+          className="push-button small gray"
+          onClick={() => toggleOverlay('shortcuts', 'show')}
+          aria-label="Abrir atalhos do teclado"
+          title="Atalhos do teclado"
+        >?</button>
         <Overlay name="selection_controls">
           <SelectionControls />
         </Overlay>

@@ -46,6 +46,13 @@ export interface ArrangementPlayer extends EventSource, Subscribable {
   arrangement: ArrangementView
   trackPlayers: Map<TrackView, TrackPlayer>
   seek(timing:Timing): void
+  readonly loopMarkers: {start:number|null, end:number|null}
+  loopMarkersPublisher: Subscribable
+  setLoopStart(index:number|null): void
+  setLoopEnd(index:number|null): void
+  setLoopMarkers(start:number|null, end:number|null): void
+  clearLoopMarkers(): void
+  readonly realTimeLength: RealTime
   get currentPosition(): RealTime
   currentPositionPublisher: Subscribable
   get currentTiming(): Timing
@@ -77,8 +84,14 @@ export interface LoopInterval extends Interval {
 export interface TimeCoordinator extends Subscribable {
   readonly realTimeLength: RealTime
   readonly currentPosition: RealTime
+  readonly loopMarkers: {start:number|null, end:number|null}
   convertToRealTime(timing:Timing): RealTime
   seek(timing:Timing): void
+  setLoopStart(index:number|null): void
+  setLoopEnd(index:number|null): void
+  setLoopMarkers(start:number|null, end:number|null): void
+  clearLoopMarkers(): void
+  resetToLoopStart(): void
   convertToLoopIntervals(interval:Interval): LoopInterval[]
   convertToAudioTime(realTime:RealTime, loopNumber:number): RealTime
   convertToLoopProgress(realTime:RealTime): number //  distance through loop from 0 to 1

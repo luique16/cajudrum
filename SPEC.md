@@ -206,11 +206,19 @@ feature, in his language; the rest of the UI stays upstream English.
   browser's save-page dialog never appears.
 - **Timeline seek:** a step ruler above the tracks shows bar numbers and
   subdivisions, with a playhead that follows playback. Click or drag the
-  ruler to seek on the step grid; scrubbing suspends scheduling until release
-  and resumes playback if it was already running. Stop preserves the current
-  position, Play continues from it and loops the full arrangement, and Home
-  returns to the first step (except while editing text). Auto-follow tracks
-  the playhead unless the user scrolls or scrubs.
+  ruler to set the loop start and seek there; Shift-click or right-click sets
+  the exclusive loop end, and dragging sets both markers. The independent
+  markers snap to steps, can be dragged or clicked to remove, and are kept in
+  the current session only. Touch taps set the start, long presses set the end,
+  and drags set both. Playback loops the full arrangement when no markers are
+  set, or the half-open marked range otherwise. Stop returns to the effective
+  loop start, and seeking outside a marked range returns to its start. Home or
+  Escape clears markers and returns to the first step (Home is ignored while
+  editing text). Auto-follow tracks the playhead unless the user scrolls or
+  scrubs.
+- **Keyboard:** `I` / `O` set the loop start / end at the playhead;
+  `Shift+I` / `Shift+O` remove the corresponding marker. The Atalhos menu lists
+  these and the app's implemented playback, edit, save and selection shortcuts.
 - **Save name = beat title, synced both ways (2026-12-14 fix):** the
   open save's name and the beat title on the page are one and the
   same, and saving never silently reverts a rename. Renaming by
