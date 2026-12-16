@@ -14,7 +14,7 @@ export function About(): JSX.Element {
     <div className="viewport-wrapper">
       <div id="about" className="welcome">
         <img src="images/caju.svg" style={{height:"80pt"}}/>
-        <h1>Welcome to Caju Drum!</h1>
+        <h1>Bem-vindo ao Cajudrum!</h1>
         <p>On your lap or in your pocket, an easy way to compose and share samba grooves</p>
         <p>Send feedback and rhythms to <a target="_blank" href="https://github.com/luique16/cajudrum" rel="noreferrer">Caju Drum on GitHub</a>!</p>
         <p>
