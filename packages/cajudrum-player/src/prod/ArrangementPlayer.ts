@@ -31,7 +31,7 @@ export function createArrangementPlayer(arrangement:ArrangementView): Arrangemen
 
   return {
     arrangement, getEvents, onStop, trackPlayers,
-    seek:timeCoordinator.seek,
+    seek,
     get currentPosition() {return timeCoordinator.currentPosition;},
     currentPositionPublisher,
     subscribe:publisher.subscribe, unsubscribe:publisher.unsubscribe,
@@ -116,6 +116,11 @@ export function createArrangementPlayer(arrangement:ArrangementView): Arrangemen
   //                          Private Functions
   // ==================================================================
 
+  function seek(timing:Timing) {
+    timeCoordinator.seek(timing);
+    currentTiming = timing;
+    currentTimingPublisher.publish();
+  }
 
 
   function updateTrackPlayers(): void {

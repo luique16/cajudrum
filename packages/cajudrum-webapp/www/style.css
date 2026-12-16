@@ -544,7 +544,6 @@ So we're putting them in each track-viewer, where we can position them with no p
 }
 
 .timeline-step {
-  box-sizing: border-box;
   height: 24pt;
   line-height: 24pt;
   border-color: var(--dark-gray);
@@ -556,8 +555,8 @@ So we're putting them in each track-viewer, where we can position them with no p
   background-color: var(--lightest-gray);
 }
 
-.timeline-step.start-of-bar {
-  border-left: 4pt solid var(--dark-gray);
+.timeline-step.start-of-bar:not(:first-child) {
+  border-left: 5pt solid var(--dark-gray);
   font-weight: 800;
 }
 
