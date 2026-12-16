@@ -33,6 +33,7 @@ describe('TimeCoordinator seeking', () => {
 
     timeCoordinator.seek({bar: 2, step: 1});
 
+    expect(timeCoordinator.loopMarkers).toEqual({start:null, end:null});
     expect(timeCoordinator.currentPosition).toBe(2);
     expect(timeCoordinator.convertToLoopIntervals({start: 0, end: 2.5})).toEqual([
       {loopNumber: 0, start: 2, end: 4},
@@ -55,6 +56,42 @@ describe('TimeCoordinator seeking', () => {
     ]);
     expect(timeCoordinator.convertToAudioTime(0.5, 0)).toBe(0);
     expect(timeCoordinator.convertToAudioTime(0.5, 1)).toBe(0.5);
+  });
+
+  it.each([40, 300])('splits lookahead intervals across one-step and one-beat loops at %i BPM', tempo => {
+    for (const loopSteps of [1, 4]) {
+      eventEngine.time = 0;
+      const timeCoordinator = createTimeCoordinator(createTimeParams('4/4', tempo, 1, '1/4', 16));
+      const loopStartIndex = 4;
+      timeCoordinator.setLoopMarkers(loopStartIndex, loopStartIndex + loopSteps);
+      const loopStart = timeCoordinator.realTimeLength * loopStartIndex / 16;
+      const loopLength = timeCoordinator.realTimeLength * loopSteps / 16;
+      const stepTimes = Array.from({length:16}, (_, index) => index * timeCoordinator.realTimeLength / 16);
+      const observedNotes = new Set<string>();
+
+      for (let intervalIndex = 0; intervalIndex < 8; intervalIndex++) {
+        const requestStart = intervalIndex * 0.25;
+        const requestEnd = requestStart + 0.25;
+        const intervals = timeCoordinator.convertToLoopIntervals({start:requestStart, end:requestEnd});
+
+        intervals.forEach(({loopNumber, start, end}) => {
+          expect(start).toBeGreaterThanOrEqual(loopStart);
+          expect(end).toBeLessThanOrEqual(loopStart + loopLength + Number.EPSILON);
+          expect(end).toBeGreaterThan(start);
+          stepTimes.slice(loopStartIndex, loopStartIndex + loopSteps).filter(time => time >= start && time < end)
+            .forEach(time => {
+              const audioTime = timeCoordinator.convertToAudioTime(time, loopNumber);
+              expect(audioTime).toBeGreaterThanOrEqual(requestStart - Number.EPSILON);
+              expect(audioTime).toBeLessThan(requestEnd + Number.EPSILON);
+              const key = `${loopNumber}:${time}`;
+              expect(observedNotes.has(key)).toBe(false);
+              observedNotes.add(key);
+            });
+        });
+      }
+
+      expect(observedNotes.size).toBeGreaterThan(1);
+    }
   });
 
   it('uses the arrangement boundary when only one marker is set', () => {

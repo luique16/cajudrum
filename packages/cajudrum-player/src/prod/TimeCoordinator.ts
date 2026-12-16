@@ -102,6 +102,9 @@ export function createTimeCoordinator(timeParams:TimeParamsView): TimeCoordinato
     const offsetEnd = end + offset;
     const {start:loopStart, end:loopEnd, length:loopLength} = getLoopBounds();
     const intervals:LoopInterval[] = [];
+    if (!(loopLength > 0) || !Number.isFinite(offsetStart) || !Number.isFinite(offsetEnd))
+      return intervals;
+
     let cursor = offsetStart;
 
     while (cursor < offsetEnd) {
@@ -109,12 +112,21 @@ export function createTimeCoordinator(timeParams:TimeParamsView): TimeCoordinato
       const loopPosition = positiveModulo(cursor - loopStart, loopLength);
       const intervalStart = loopStart + loopPosition;
       const segmentLength = Math.min(offsetEnd - cursor, loopEnd - intervalStart);
+      const nextCursor = cursor + segmentLength;
+      if (!(segmentLength > 0) || !(nextCursor > cursor)) {
+        const nextLoopStart = loopStart + ((loopNumber + 1) * loopLength);
+        if (!(nextLoopStart > cursor))
+          return intervals;
+        cursor = Math.min(offsetEnd, nextLoopStart);
+        continue;
+      }
+
       intervals.push({
         loopNumber,
         start:intervalStart,
         end:intervalStart + segmentLength
       });
-      cursor += segmentLength;
+      cursor = nextCursor;
     }
 
     return intervals;

@@ -31,7 +31,7 @@ export function TimelineRuler({
   const playheadRef = useRef<HTMLDivElement>(null);
   const gestureRef = useRef<{
     pointerId:number
-    mode:'start'|'end'|'both'|'start-handle'|'end-handle'|'pending-touch'
+    mode:'seek'|'end'|'both'|'start-handle'|'end-handle'|'pending-touch'
     startIndex:number
     moved:boolean
     startX:number
@@ -112,7 +112,7 @@ export function TimelineRuler({
     const isEndGesture = event.button === 2 || event.shiftKey;
     const mode = marker
       ? marker.dataset.marker === 'start' ? 'start-handle' : 'end-handle'
-      : isEndGesture ? 'end' : event.pointerType === 'touch' ? 'pending-touch' : 'start';
+      : isEndGesture ? 'end' : event.pointerType === 'touch' ? 'pending-touch' : 'seek';
     const gesture = {
       pointerId:event.pointerId,
       mode,
@@ -128,10 +128,7 @@ export function TimelineRuler({
     onInteraction();
     event.currentTarget.setPointerCapture(event.pointerId);
 
-    if (mode === 'start') {
-      arrangementPlayer.setLoopStart(index);
-      arrangementPlayer.seek(timings[index]);
-    } else if (mode === 'end') {
+    if (mode === 'end') {
       arrangementPlayer.setLoopEnd(rawIndex);
     } else if (mode === 'pending-touch') {
       gesture.longPressTimer = window.setTimeout(() => {
@@ -165,9 +162,10 @@ export function TimelineRuler({
 
     if (!gesture.moved)
       return;
-    if (gesture.mode === 'start') {
+    if (gesture.mode === 'seek') {
       gesture.mode = 'both';
       arrangementPlayer.setLoopMarkers(gesture.startIndex, Math.max(gesture.startIndex + 1, rawIndex));
+      arrangementPlayer.seek(timings[gesture.startIndex]);
     } else if (gesture.mode === 'both') {
       arrangementPlayer.setLoopMarkers(gesture.startIndex, Math.max(gesture.startIndex + 1, rawIndex));
       if (touchDrag)
@@ -186,11 +184,10 @@ export function TimelineRuler({
 
     if (commitFinalPosition && !gesture.moved && Math.abs(event.clientX - gesture.startX) > 4) {
       gesture.moved = true;
-      if (gesture.mode === 'start' || gesture.mode === 'pending-touch') {
+      if (gesture.mode === 'seek' || gesture.mode === 'pending-touch') {
         gesture.mode = 'both';
         arrangementPlayer.setLoopMarkers(gesture.startIndex, Math.max(gesture.startIndex + 1, indexAt(event.clientX)));
-        if (event.pointerType === 'touch')
-          arrangementPlayer.seek(timings[gesture.startIndex]);
+        arrangementPlayer.seek(timings[gesture.startIndex]);
       }
     } else if (commitFinalPosition && gesture.moved) {
       const rawIndex = Math.min(timings.length, indexAt(event.clientX));
@@ -204,8 +201,7 @@ export function TimelineRuler({
 
     if (gesture.longPressTimer !== null)
       window.clearTimeout(gesture.longPressTimer);
-    if (!gesture.moved && gesture.mode === 'pending-touch') {
-      arrangementPlayer.setLoopStart(gesture.startIndex);
+    if (!gesture.moved && (gesture.mode === 'seek' || gesture.mode === 'pending-touch')) {
       arrangementPlayer.seek(timings[gesture.startIndex]);
     } else if (!gesture.moved && gesture.mode === 'start-handle') {
       arrangementPlayer.setLoopStart(null);
