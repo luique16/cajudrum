@@ -1,6 +1,6 @@
 import type { EventEngine } from 'cajudrum-player/types';
 import type { ArrangementPlayer } from 'cajudrum-player/types';
-import { closeAllOverlays, toggleOverlay } from './components/Overlay.js';
+import { closeAllOverlays, hasOpenOverlay, toggleOverlay } from './components/Overlay.js';
 import {
   beatSaves,
   beatSavesErrorMessage,
@@ -32,13 +32,17 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
           event.preventDefault();
         }
         break;
-      case 'Escape':
+      case 'Escape': {
+        const overlayWasOpen = hasOpenOverlay();
         closeAllOverlays();
         selectionManager.deselectAll();
         modeManager.deletePolyrhythmMode = false;
-        arrangementPlayer.clearLoopMarkers();
-        arrangementPlayer.seek({bar:1, step:1});
+        if (!overlayWasOpen) {
+          arrangementPlayer.clearLoopMarkers();
+          arrangementPlayer.seek({bar:1, step:1});
+        }
         break;
+      }
       case ' ':
         if (eventEngine.state === 'stopped')
           eventEngine.play();

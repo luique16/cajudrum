@@ -26,7 +26,8 @@ export function ShortcutsPanel(): JSX.Element {
           <dt>Arrastar na régua</dt><dd>Marcar início e fim</dd>
           <dt>I / O</dt><dd>Marcar início / fim na posição atual</dd>
           <dt>Shift+I / Shift+O</dt><dd>Remover marcador de início / fim</dd>
-          <dt>Home / Esc</dt><dd>Limpar marcadores e voltar ao começo</dd>
+          <dt>Home</dt><dd>Limpar marcadores e voltar ao começo</dd>
+          <dt>Esc</dt><dd>Fechar menu; sem menu aberto, limpar marcadores e voltar ao começo</dd>
           <dt>Ctrl/Cmd+C, X, V</dt><dd>Copiar, recortar e colar seleção</dd>
           <dt>Ctrl/Cmd+Z</dt><dd>Desfazer</dd>
           <dt>Ctrl/Cmd+Shift+Z ou Ctrl+Y</dt><dd>Refazer</dd>
