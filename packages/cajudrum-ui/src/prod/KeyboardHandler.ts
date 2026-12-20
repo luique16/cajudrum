@@ -8,20 +8,18 @@ import {
   SAVE_NAME_INPUT_ID,
   SAVE_WITH_TYPED_NAME_EVENT
 } from './beat-saves.js';
-import type { ModeManager } from './ModeManager.js';
 import type { SelectionManager } from './SelectionManager.js';
 import type { CajuDrum } from 'cajudrum-core/types';
 import { copySelection, getNextPasteAnchor, getPastedNotes, type CopiedSelection } from 'cajudrum-core';
 
 
-export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer:ArrangementPlayer, cajuDrum:CajuDrum, selectionManager:SelectionManager, modeManager:ModeManager) {
+export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer:ArrangementPlayer, cajuDrum:CajuDrum, selectionManager:SelectionManager) {
   // The last block the user copied or cut, or null if nothing has been
   // copied yet. Lives here (not in the system clipboard): pasting reads
   // noteStyles straight from it, so it survives the track changing.
   let clipboard:CopiedSelection|null = null;
 
   window.addEventListener('keydown', event => handleKeyDown(event));
-  window.addEventListener('keyup', event => handleKeyUp(event));
 
   function handleKeyDown(event:KeyboardEvent): void {
     switch (event.key) {
@@ -36,7 +34,6 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
         const overlayWasOpen = hasOpenOverlay();
         closeAllOverlays();
         selectionManager.deselectAll();
-        modeManager.deletePolyrhythmMode = false;
         if (!overlayWasOpen) {
           arrangementPlayer.clearLoopMarkers();
           arrangementPlayer.seek({bar:1, step:1});
@@ -69,10 +66,6 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
             arrangementPlayer.setLoopEnd(getCurrentStepIndex() + 1);
           event.preventDefault();
         }
-        break;
-      case 'Alt':
-        modeManager.deletePolyrhythmMode = true;
-        event.preventDefault();
         break;
       case 'Backspace':
       case 'Delete':
@@ -195,11 +188,6 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
           cajuDrum.redo();
         break;
     }
-  }
-
-  function handleKeyUp(event:KeyboardEvent): void {
-    if (event.key === 'Alt')
-      modeManager.deletePolyrhythmMode = false;
   }
 
   function isTextEditingTarget(target:EventTarget|null): boolean {

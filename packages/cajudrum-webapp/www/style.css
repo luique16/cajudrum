@@ -716,23 +716,6 @@ So we're putting them in each track-viewer, where we can position them with no p
   width: 100%;
 }
 
-.polyrhythm-viewer .delete-polyrhythm-wrapper {
-  height: var(--note-height);
-  border: var(--thick-border);
-  /* Apply some negative margins to collapse borders */
-  margin-top: calc(-1 * var(--thick-border-width));
-  margin-bottom: calc(-1 * var(--thick-border-width));
-  margin-left: calc(-1 * var(--thick-border-width));
-  width: 100%;
-  text-align: center;
-  line-height: var(--note-height);
-  background-color: var(--lightest-green);
-}
-
-.polyrhythm-viewer .delete-polyrhythm-wrapper.shrouded {
-   background-color: var(--light-gray);
-}
-
 .track-viewer.inaudible .note-line {
   opacity: 0.5;
 }
