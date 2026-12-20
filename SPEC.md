@@ -118,6 +118,14 @@ Select notes as usual (click / drag), then:
   undoes a paste (restoring the note styles *and* polyrhythm structure
   the paste overwrote) and undoes a cut. The shortcuts do nothing while
   typing in inputs (title, tempo, etc.).
+- **Keyboard note editing:** with the mouse over a cell, `1`–`9` applies
+  that instrument's corresponding note style in the same order as the
+  click cycle, and `0` clears the cell. Backspace/Delete also clear the
+  hovered cell when there is no selection; with a selection, they retain
+  their existing behavior of clearing its styles and deselecting it.
+  These edits are undoable with Ctrl+Z, work on polyrhythm sub-notes
+  without changing their structure, and are ignored while typing or while
+  Ctrl/Cmd/Alt is held. Numbers with no matching style do nothing.
 - **Polyrhythms (fixed 2026-12-11, at Quito's request):** copying a
   region that contains a whole polyrhythm copies its structure — span,
   number of sub-notes, and their styles, nested polyrhythms included —

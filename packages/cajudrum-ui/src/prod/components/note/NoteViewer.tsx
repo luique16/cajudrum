@@ -1,6 +1,5 @@
 import { isSameTiming } from 'cajudrum-core';
 import type { NoteView, NoteStyle, Subscribable, EditCommand } from 'cajudrum-core/types';
-import { createAudioBufferPlayer } from 'cajudrum-player';
 import type { TrackPlayer, ArrangementPlayer } from 'cajudrum-player/types';
 import { useState, useContext, useCallback, useMemo } from 'react';
 import { ArrangementPlayerContext } from '../arrangement/ArrangementViewer.js';
@@ -11,8 +10,7 @@ import { TouchHoldDetector } from '../TouchHoldDetector.js';
 import { NoteStyleSymbolViewer } from './NoteStyleSymbolViewer.js';
 import { useEditCommand } from '../../hooks/useEditCommand.js';
 import { getTrackColour } from '../../track-colour.js';
-
-const audioContext = new AudioContext();
+import { clearHoveredNote, editNoteStyle, setHoveredNote } from './NoteStyleEditing.js';
 
 
 export function NoteViewer({note}:{note:NoteView}): JSX.Element {
@@ -47,6 +45,9 @@ export function NoteViewer({note}:{note:NoteView}): JSX.Element {
     }
   }, []);
 
+  const handleMouseEnter = useCallback(() => setHoveredNote(note), []);
+  const handleMouseLeave = useCallback(() => clearHoveredNote(note), []);
+
   const handleMouseDown = useCallback(() => {
     selectionManager.handleMouseDown(note);
   }, []);
@@ -68,6 +69,8 @@ export function NoteViewer({note}:{note:NoteView}): JSX.Element {
       onClick={handleClick}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       style={{backgroundColor}}
     >
       <TouchHoldDetector
@@ -197,11 +200,7 @@ function isCurrentlyPlaying(note:NoteView, arrangementPlayer:ArrangementPlayer, 
 
 function cycleNoteStyle(note:NoteView, edit:(command:EditCommand) => void) {
   const noteStyle:NoteStyle|null = getNextNoteStyle(note);
-  edit({note, noteStyle});
-  if (noteStyle && noteStyle.audioBuffer) {
-    createAudioBufferPlayer(noteStyle.audioBuffer, audioContext);
-    audioContext.resume();
-  }
+  editNoteStyle(note, noteStyle, edit);
 }
 
 export function handleNoteClick(

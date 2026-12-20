@@ -11,6 +11,7 @@ import {
 import type { SelectionManager } from './SelectionManager.js';
 import type { CajuDrum } from 'cajudrum-core/types';
 import { copySelection, getNextPasteAnchor, getPastedNotes, type CopiedSelection } from 'cajudrum-core';
+import { editNoteStyle, getHoveredNote } from './components/note/NoteStyleEditing.js';
 
 
 export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer:ArrangementPlayer, cajuDrum:CajuDrum, selectionManager:SelectionManager) {
@@ -22,6 +23,25 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
   window.addEventListener('keydown', event => handleKeyDown(event));
 
   function handleKeyDown(event:KeyboardEvent): void {
+    if (
+      !isTextEditingTarget(event.target)
+      && !event.ctrlKey && !event.metaKey && !event.altKey
+    ) {
+      const hoveredNote = getHoveredNote();
+      if (hoveredNote && /^[0-9]$/.test(event.key)) {
+        if (event.key === '0') {
+          editNoteStyle(hoveredNote, null, command => cajuDrum.edit(command));
+          event.preventDefault();
+        } else {
+          const noteStyle = Object.values(hoveredNote.track.instrument.noteStyles)[Number(event.key) - 1];
+          if (noteStyle) {
+            editNoteStyle(hoveredNote, noteStyle, command => cajuDrum.edit(command));
+            event.preventDefault();
+          }
+        }
+      }
+    }
+
     switch (event.key) {
       case 'Home':
         if (!isTextEditingTarget(event.target)) {
@@ -69,9 +89,16 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
         break;
       case 'Backspace':
       case 'Delete':
-        if (!(event.target instanceof HTMLInputElement)) {
-          cajuDrum.edit({arrangement:cajuDrum.arrangement, clearSelection:selectionManager.selections});
-          selectionManager.deselectAll();
+        if (!isTextEditingTarget(event.target)) {
+          if (selectionManager.selections.size) {
+            cajuDrum.edit({arrangement:cajuDrum.arrangement, clearSelection:selectionManager.selections});
+            selectionManager.deselectAll();
+          } else {
+            const hoveredNote = getHoveredNote();
+            if (hoveredNote && !event.ctrlKey && !event.metaKey && !event.altKey)
+              editNoteStyle(hoveredNote, null, command => cajuDrum.edit(command));
+          }
+          event.preventDefault();
         }
         break;
 
