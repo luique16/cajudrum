@@ -2,10 +2,9 @@ import type { CopiedCell, CopiedTrackBlock } from './types/edit_commands.js';
 import type { ArrangementView, Note, NoteStyle, NoteView, Polyrhythm, PolyrhythmView, Track, TrackView } from './types/general.js';
 
 
-// A copied selection: the blocks to paste, plus the (main) note the user
-// had anchored the selection on when copying. The blocks' offsets are
-// relative to that anchor, so pasting at a different anchor just shifts
-// the whole block.
+// A copied selection: the blocks to paste, plus the top-left note of the
+// selection. The blocks' offsets are relative to that note, so pasting at
+// a different anchor just shifts the whole block.
 export interface CopiedSelection {
   anchor: NoteView
   blocks: CopiedTrackBlock[]
@@ -56,24 +55,34 @@ export function copySelection(selections:SelectionMap, anchor:NoteView|null): Co
   if (anchorTrackIndex === -1)
     return null;
 
-  const blocks:CopiedTrackBlock[] = [];
+  const copiedBlocks:{trackIndex:number, firstMainIndex:number, cells:CopiedCell[]}[] = [];
   selections.forEach((selection, track) => {
     const block = copyTrackSelection(track, selection.selectedNotes);
     if (!block)
       return;
 
-    blocks.push({
-      trackOffset: track.arrangement.tracks.indexOf(track) - anchorTrackIndex,
-      startOffset: block.firstMainIndex - anchorIndex,
-      cells: block.cells,
-      noteStyles: flattenCells(block.cells),
-    });
+    const trackIndex = track.arrangement.tracks.indexOf(track);
+    if (trackIndex !== -1)
+      copiedBlocks.push({trackIndex, firstMainIndex:block.firstMainIndex, cells:block.cells});
   });
 
-  if (!blocks.length)
+  if (!copiedBlocks.length)
     return null;
 
-  return {anchor: anchorNote, blocks};
+  const firstTrackIndex = Math.min(...copiedBlocks.map(block => block.trackIndex));
+  const firstMainIndex = Math.min(...copiedBlocks.map(block => block.firstMainIndex));
+  const firstTrack = anchorTrack.arrangement.tracks[firstTrackIndex];
+  const selectionStart = firstTrack?.notes[firstMainIndex];
+  if (!selectionStart)
+    return null;
+
+  const blocks = copiedBlocks.map(block => ({
+    trackOffset: block.trackIndex - firstTrackIndex,
+    startOffset: block.firstMainIndex - firstMainIndex,
+    cells: block.cells,
+    noteStyles: flattenCells(block.cells),
+  }));
+  return {anchor: selectionStart, blocks};
 }
 
 

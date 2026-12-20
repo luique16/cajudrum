@@ -94,14 +94,21 @@ No behaviour, layout or text changed — CSS and logo only.
 Select notes as usual (click / drag), then:
 
 - **Ctrl+C / Cmd+C** — copy the selection. **Ctrl+X / Cmd+X** — copy, then
-  cut the selection (one undo step). **Ctrl+V / Cmd+V** — paste the
-  copied block starting at the anchor of the *current* selection: click
-  a note where you want the block to land, then paste. The pasted region
-  ends up selected (polyrhythm sub-notes included), so you can paste
-  again from there or undo it.
+  cut the selection (one undo step). After either shortcut, a plain click
+  marks the paste destination without changing the note or clearing the
+  clipboard. **Ctrl+V / Cmd+V** — paste the copied block starting at that
+  clicked note; without a destination click, it uses the current selection
+  anchor. The pasted region ends up selected (polyrhythm sub-notes
+  included). Destination-click mode ends after the first paste, so the next
+  plain click has its usual note behavior; repeating paste advances past
+  the copied block.
+- The copied block is normalized to the selection's top-left: offsets are
+  independent of drag direction and of which selected note anchored the
+  selection. Ctrl/Cmd+Shift+C/X/V and CapsLock letter keys work too.
 - The block is copied per track, keeping each note's style (rests included)
   and the offsets between tracks: a block copied from two tracks pastes
-  onto two tracks, in the same relative positions.
+  onto two tracks, in the same relative positions. Multi-track drag
+  selection includes visible notes that overlap either selection edge.
 - Paste is clipped at the end (and start) of a track: it never extends a
   track and never breaks anything. A polyrhythm cell that does not fit
   entirely at the destination is skipped whole (never created partially).
@@ -134,10 +141,11 @@ commands `pasteSelection` and `cutSelection`, handled in
 `packages/cajudrum-core/src/prod/edit.ts` (undo works because
 `CajuDrum.edit()` snapshots the whole arrangement after each edit,
 polyrhythms included); `SelectionManager.getAnchor()` / `selectNotes()`
-in `packages/cajudrum-ui/src/prod/SelectionManager.ts` (anchor +
-re-select the pasted region); Ctrl/Cmd+C/X/V cases in
+in `packages/cajudrum-ui/src/prod/SelectionManager.ts` (selection anchor,
+separate paste destination + re-select the pasted region); Ctrl/Cmd+C/X/V cases in
 `packages/cajudrum-ui/src/prod/KeyboardHandler.ts` (clipboard lives in
-the handler, not in the system clipboard). The per-track
+the handler, not in the system clipboard). UI interaction regressions are
+in `packages/cajudrum-ui/test/ClipboardInteraction.test.ts`. The per-track
 `TrackClipboard` is untouched and still used internally when an
 arrangement grows. Tests:
 `packages/cajudrum-core/src/test/unit/TrackClipboard.test.ts` (5 tests,

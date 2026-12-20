@@ -34,15 +34,7 @@ export function NoteViewer({note}:{note:NoteView}): JSX.Element {
   useSubscription(note, () => setNoteStyle(note.noteStyle));
 
   const handleClick = useCallback((event:React.MouseEvent) => {
-    if (event.shiftKey || modeManager.mobileSelectionMode) {
-      selectionManager.handleClick(note);
-    } else if (!modeManager.selectByMouseOverMode) { // We ignore the click event at the end of a select-by-mouseover action
-      if (selectionManager.selections.size)
-        selectionManager.deselectAll();
-      else
-        cycleNoteStyle(note, edit);
-    }
-
+    handleNoteClick(note, event.shiftKey, selectionManager, modeManager, edit);
     event.stopPropagation();
   }, []);
 
@@ -187,6 +179,35 @@ function cycleNoteStyle(note:NoteView, edit:(command:EditCommand) => void) {
     createAudioBufferPlayer(noteStyle.audioBuffer, audioContext);
     audioContext.resume();
   }
+}
+
+export function handleNoteClick(
+  note:NoteView,
+  shiftKey:boolean,
+  selectionManager:SelectionManager,
+  modeManager:ModeManager,
+  edit:(command:EditCommand) => void
+): void {
+  const isPlainClick = !shiftKey
+    && !modeManager.mobileSelectionMode
+    && !modeManager.selectByMouseOverMode;
+  if (selectionManager.handlePasteTargetClick(note, isPlainClick)) {
+    // The copied block owns the next plain click as its destination.
+  } else if (shiftKey || modeManager.mobileSelectionMode) {
+    selectionManager.handleClick(note);
+  } else if (!modeManager.selectByMouseOverMode) { // Ignore the click ending a select-by-mouseover action
+    handlePlainNoteClick(note, selectionManager, edit);
+  }
+}
+
+export function handlePlainNoteClick(note:NoteView, selectionManager:SelectionManager, edit:(command:EditCommand) => void): void {
+  const shouldCycleStyle = selectionManager.consumePostPasteClick();
+  if (selectionManager.selections.size) {
+    selectionManager.deselectAll();
+    if (!shouldCycleStyle)
+      return;
+  }
+  cycleNoteStyle(note, edit);
 }
 
 

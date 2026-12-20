@@ -11,7 +11,7 @@ import {
 import type { ModeManager } from './ModeManager.js';
 import type { SelectionManager } from './SelectionManager.js';
 import type { CajuDrum } from 'cajudrum-core/types';
-import { copySelection, getPastedNotes, type CopiedSelection } from 'cajudrum-core';
+import { copySelection, getPastedNotes, resolveMainNote, type CopiedSelection } from 'cajudrum-core';
 
 
 export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer:ArrangementPlayer, cajuDrum:CajuDrum, selectionManager:SelectionManager, modeManager:ModeManager) {
@@ -85,17 +85,21 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
       // Copy / Cut / Paste selected blocks of beats.
       // Ctrl on Windows/Linux, Cmd on Mac — same guard as the other
       // shortcuts, so typing in inputs (title, tempo, ...) is untouched.
-      // Paste starts at the anchor of the current selection: click a note
-      // where you want the block to land, then paste.
+      // After copying, click a note to set the paste destination. Without
+      // a destination click, paste uses the current selection anchor.
       case 'c':
+      case 'C':
         if ((event.ctrlKey || event.metaKey) && !(event.target instanceof HTMLInputElement)) {
           const copied = copySelection(selectionManager.selections, selectionManager.getAnchor());
-          if (copied)
+          if (copied) {
             clipboard = copied; // Nothing selected: keep the old clipboard
+            selectionManager.enablePasteTargeting();
+          }
           event.preventDefault();
         }
         break;
       case 'x':
+      case 'X':
         if ((event.ctrlKey || event.metaKey) && !(event.target instanceof HTMLInputElement)) {
           const copied = copySelection(selectionManager.selections, selectionManager.getAnchor());
           if (copied) {
@@ -106,20 +110,29 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
             // the selection is dropped, as with Delete.
             cajuDrum.edit({arrangement:cajuDrum.arrangement, cutSelection:selectionManager.selections});
             selectionManager.deselectAll();
+            selectionManager.enablePasteTargeting();
           }
           event.preventDefault();
         }
         break;
       case 'v':
+      case 'V':
         if ((event.ctrlKey || event.metaKey) && !(event.target instanceof HTMLInputElement)) {
-          const anchor = selectionManager.getAnchor();
+          const anchor = selectionManager.hasPasteAnchor()
+            ? selectionManager.getPasteAnchor()
+            : selectionManager.getAnchor();
           if (clipboard && anchor) {
             cajuDrum.edit({arrangement:cajuDrum.arrangement, pasteSelection:{anchor, blocks:clipboard.blocks}});
+            selectionManager.finishPasteTargeting();
             // Read the pasted region back after the edit, so the
             // sub-notes of any recreated polyrhythms get selected too.
             const pastedNotes = getPastedNotes(cajuDrum.arrangement, anchor, clipboard.blocks);
-            if (pastedNotes.length)
+            if (pastedNotes.length) {
               selectionManager.selectNotes(pastedNotes);
+              const mainAnchor = resolveMainNote(anchor);
+              const nextIndex = mainAnchor.track.notes.indexOf(mainAnchor) + copiedLength(clipboard);
+              selectionManager.setPasteAnchor(mainAnchor.track.notes[nextIndex] ?? null);
+            }
           }
           // No clipboard yet, or no anchor to paste at: do nothing, and
           // never paste silently at the start of the track.
@@ -205,4 +218,16 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
     const stepDuration = arrangementPlayer.realTimeLength / stepCount;
     return Math.max(0, Math.min(stepCount - 1, Math.floor(arrangementPlayer.currentPosition / stepDuration)));
   }
+}
+
+
+function copiedLength(selection:CopiedSelection): number {
+  let length = 0;
+  for (const block of selection.blocks) {
+    const blockLength = block.cells
+      ? block.cells.reduce((total, cell) => total + (cell.kind === 'polyrhythm' ? cell.span : 1), 0)
+      : block.noteStyles.length;
+    length = Math.max(length, block.startOffset + blockLength);
+  }
+  return length;
 }
