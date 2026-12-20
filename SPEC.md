@@ -123,10 +123,12 @@ Select notes as usual (click / drag), then:
   number of sub-notes, and their styles, nested polyrhythms included —
   and pasting recreates it at the destination. Copying only *part* of a
   polyrhythm copies those sub-notes' styles as plain notes, which paste
-  as plain notes. Pasting over a region that already has a polyrhythm
-  removes/replaces that polyrhythm (including nested ones) instead of
-  writing to its hidden parent notes; clicking a sub-note as the paste
-  anchor lands the block at that polyrhythm's start. Cutting a region
+  as plain notes. Pasting a flat block at a sub-note fills the sub-notes
+  from that point, clips at the end of the polyrhythm, and preserves its
+  structure; repeated pastes advance within it and stop at its end.
+  Pasting a whole polyrhythm (or a mixed block) over a region that
+  already has a polyrhythm removes/replaces that polyrhythm (including
+  nested ones) instead of writing to its hidden parent notes. Cutting a region
   that contains a whole polyrhythm removes its structure too (the
   region goes back to main-note rests); cutting part of one only erases
   the selected sub-notes. Delete is unchanged: it only erases styles

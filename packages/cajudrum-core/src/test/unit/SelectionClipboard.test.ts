@@ -6,7 +6,7 @@ import { describe, it, assert, beforeEach } from 'vitest';
 import { createArrangement } from '../../prod/Arrangement.js';
 import { createCajuDrum } from '../../prod/CajuDrum.js';
 import { getLibrary } from '../../prod/Library.js';
-import { copySelection, getPastedNotes, type SelectionMap } from '../../prod/SelectionClipboard.js';
+import { copySelection, getNextPasteAnchor, getPastedNotes, type SelectionMap } from '../../prod/SelectionClipboard.js';
 import { createTimeParams } from '../../prod/TimeParams.js';
 import { edit } from '../../prod/edit.js';
 import type { Arrangement, Instrument, NoteStyle, NoteView, Track, TrackView } from '../../prod/types/general.js';
@@ -285,14 +285,153 @@ describe('SelectionClipboard: copy/paste of selected blocks', function() {
     assert.isNull(outer.notes[2].noteStyle);
   });
 
-  it('pasting with a sub-note as anchor lands at its polyrhythm start and replaces it', () => {
+  it('pastes flat cells inside a polyrhythm and advances within its sub-notes', () => {
+    track0.addPolyrhythm(track0.notes[3], track0.notes[6], 6);
+    const polyrhythm = track0.polyrhythms[0];
+    polyrhythm.notes[0].noteStyle = makeStyle('X');
+    polyrhythm.notes[1].noteStyle = makeStyle('Y');
+    const selected: SelectionMap = new Map([[track0, {
+      selectedNotes: new Set(polyrhythm.notes.slice(0, 2)),
+      range: [polyrhythm.notes[0], polyrhythm.notes[1]]
+    }]]);
+    const copied = copySelection(selected, polyrhythm.notes[0]);
+    assert.isNotNull(copied);
+
+    edit({arrangement, pasteSelection:{anchor: polyrhythm.notes[2], blocks: copied.blocks}});
+    assert.lengthOf(track0.polyrhythms, 1);
+    assert.deepEqual(polyrhythm.notes.map(note => note.noteStyle?.id ?? null), ['X', 'Y', 'X', 'Y', null, null]);
+    assert.deepEqual(getPastedNotes(arrangement, polyrhythm.notes[2], copied.blocks), polyrhythm.notes.slice(2, 4));
+    assert.equal(getNextPasteAnchor(polyrhythm.notes[2], copied.blocks), polyrhythm.notes[4]);
+
+    edit({arrangement, pasteSelection:{anchor: polyrhythm.notes[4], blocks: copied.blocks}});
+    assert.deepEqual(polyrhythm.notes.map(note => note.noteStyle?.id ?? null), ['X', 'Y', 'X', 'Y', 'X', 'Y']);
+    assert.isNull(getNextPasteAnchor(polyrhythm.notes[4], copied.blocks));
+  });
+
+  it('clips a flat paste at the end of a polyrhythm without writing to parent notes', () => {
+    track0.addPolyrhythm(track0.notes[8], track0.notes[11], 6);
+    const polyrhythm = track0.polyrhythms[0];
+    polyrhythm.notes[0].noteStyle = makeStyle('X');
+    polyrhythm.notes[1].noteStyle = makeStyle('Y');
+    const selected: SelectionMap = new Map([[track0, {
+      selectedNotes: new Set(polyrhythm.notes.slice(0, 2)),
+      range: [polyrhythm.notes[0], polyrhythm.notes[1]]
+    }]]);
+    const copied = copySelection(selected, polyrhythm.notes[0]);
+    assert.isNotNull(copied);
+    track0.notes[12].noteStyle = makeStyle('PARENT');
+
+    edit({arrangement, pasteSelection:{anchor: polyrhythm.notes[5], blocks: copied.blocks}});
+    assert.lengthOf(track0.polyrhythms, 1);
+    assert.equal(polyrhythm.notes[5].noteStyle?.id, 'X');
+    assert.equal(track0.notes[12].noteStyle?.id, 'PARENT');
+    assert.deepEqual(getPastedNotes(arrangement, polyrhythm.notes[5], copied.blocks), [polyrhythm.notes[5]]);
+    assert.isNull(getNextPasteAnchor(polyrhythm.notes[5], copied.blocks));
+  });
+
+  it('pastes a normal note into a sub-note without removing the polyrhythm', () => {
+    track0.addPolyrhythm(track0.notes[8], track0.notes[10], 3);
+    const copied = copySelection(selection(track0, 1, 1), track0.notes[1]);
+    assert.isNotNull(copied);
+    const polyrhythm = track0.polyrhythms[0];
+
+    edit({arrangement, pasteSelection:{anchor: polyrhythm.notes[1], blocks: copied.blocks}});
+    assert.lengthOf(track0.polyrhythms, 1);
+    assert.equal(polyrhythm.notes[1].noteStyle?.id, 'A1');
+  });
+
+  it('a whole polyrhythm pasted at a sub-note still replaces the destination', () => {
+    track0.addPolyrhythm(track0.notes[1], track0.notes[3], 3);
+    track0.addPolyrhythm(track0.notes[8], track0.notes[10], 3);
+    const copied = copySelection(iteratorSelection(track0, 1, 3), track0.notes[1]);
+    assert.isNotNull(copied);
+    assert.equal(copied.blocks[0].cells?.[0].kind, 'polyrhythm');
+    const destination = track0.polyrhythms[1];
+
+    edit({arrangement, pasteSelection:{anchor: destination.notes[1], blocks: copied.blocks}});
+    assert.lengthOf(track0.polyrhythms, 2);
+    assert.isFalse(track0.polyrhythms.includes(destination));
+    assert.isTrue(track0.polyrhythms.some(polyrhythm => polyrhythm.start === track0.notes[8]));
+  });
+
+  it('a mixed block pasted at a sub-note keeps main-note replacement behavior', () => {
+    track0.addPolyrhythm(track0.notes[1], track0.notes[3], 3);
+    track0.addPolyrhythm(track0.notes[8], track0.notes[10], 3);
+    const copied = copySelection(iteratorSelection(track0, 0, 3), track0.notes[0]);
+    assert.isNotNull(copied);
+    assert.deepEqual(copied.blocks[0].cells?.map(cell => cell.kind), ['note', 'polyrhythm']);
+    const destination = track0.polyrhythms[1];
+
+    edit({arrangement, pasteSelection:{anchor: destination.notes[1], blocks: copied.blocks}});
+    assert.lengthOf(track0.polyrhythms, 2);
+    assert.isFalse(track0.polyrhythms.includes(destination));
+    assert.isTrue(track0.polyrhythms.some(polyrhythm => polyrhythm.start === track0.notes[9]));
+  });
+
+  it('cutting partial sub-notes and pasting them inside preserves the polyrhythm', () => {
+    track0.addPolyrhythm(track0.notes[3], track0.notes[6], 6);
+    const polyrhythm = track0.polyrhythms[0];
+    polyrhythm.notes[0].noteStyle = makeStyle('X');
+    polyrhythm.notes[1].noteStyle = makeStyle('Y');
+    const selected: SelectionMap = new Map([[track0, {
+      selectedNotes: new Set(polyrhythm.notes.slice(0, 2)),
+      range: [polyrhythm.notes[0], polyrhythm.notes[1]]
+    }]]);
+    const copied = copySelection(selected, polyrhythm.notes[0]);
+    assert.isNotNull(copied);
+    assert.isTrue(edit({arrangement, cutSelection:selected}));
+
+    edit({arrangement, pasteSelection:{anchor: polyrhythm.notes[2], blocks: copied.blocks}});
+    assert.lengthOf(track0.polyrhythms, 1);
+    assert.deepEqual(polyrhythm.notes.map(note => note.noteStyle?.id ?? null), [null, null, 'X', 'Y', null, null]);
+  });
+
+  it('undo after an internal paste restores sub-note styles and structure', () => {
+    const cajuDrum = makeUndoCajuDrum('undo-internal-paste-inst',
+      ['0', '0', '0', '0', '0', '0', '0', '0', '1', '2', '0', '0', '0', '0', '0', '0', '0', '0'],
+      [{id: 96, start: 8, end: 11, length: 6}]);
+    const track = cajuDrum.arrangement.tracks[0] as Track;
+    const polyrhythm = track.polyrhythms[0];
+    const selected: SelectionMap = new Map([[track, {
+      selectedNotes: new Set(polyrhythm.notes.slice(0, 2)),
+      range: [polyrhythm.notes[0], polyrhythm.notes[1]]
+    }]]);
+    const copied = copySelection(selected, polyrhythm.notes[0]);
+    assert.isNotNull(copied);
+
+    cajuDrum.edit({arrangement:cajuDrum.arrangement, pasteSelection:{anchor: polyrhythm.notes[2], blocks: copied.blocks}});
+    assert.deepEqual(polyrhythm.notes.map(note => note.noteStyle?.id ?? null), ['1', '2', '1', '2', null, null]);
+    cajuDrum.undo();
+    assert.lengthOf(track.polyrhythms, 1);
+    assert.deepEqual(track.polyrhythms[0].notes.map(note => note.noteStyle?.id ?? null), ['1', '2', null, null, null, null]);
+    cajuDrum.redo();
+    assert.deepEqual(track.polyrhythms[0].notes.map(note => note.noteStyle?.id ?? null), ['1', '2', '1', '2', null, null]);
+  });
+
+  it('pastes into a nested polyrhythm while preserving the outer and inner structures', () => {
+    track0.addPolyrhythm(track0.notes[0], track0.notes[3], 4);
+    const outer = track0.polyrhythms[0];
+    track0.addPolyrhythm(outer.notes[1], outer.notes[2], 3);
+    const inner = track0.polyrhythms[1];
+    const copied = copySelection(selection(track1, 2, 3), track1.notes[2]);
+    assert.isNotNull(copied);
+
+    edit({arrangement, pasteSelection:{anchor: inner.notes[1], blocks: copied.blocks}});
+    assert.lengthOf(track0.polyrhythms, 2);
+    assert.isTrue(track0.polyrhythms.includes(outer));
+    assert.isTrue(track0.polyrhythms.includes(inner));
+    assert.deepEqual(inner.notes.map(note => note.noteStyle?.id ?? null), [null, 'B1', 'B2']);
+  });
+
+  it('pasting with a sub-note as anchor writes inside and preserves its polyrhythm', () => {
     track0.addPolyrhythm(track0.notes[8], track0.notes[10], 3);
     track0.polyrhythms[0].notes[1].noteStyle = makeStyle('X');
     const copied = copySelection(selection(track0, 1, 3), track0.notes[1]);
     assert.isNotNull(copied);
-    edit({arrangement, pasteSelection:{anchor: track0.polyrhythms[0].notes[1], blocks: copied.blocks}});
-    assert.lengthOf(track0.polyrhythms, 0);
-    checkIds(track0, [null, 'A1', 'A2', 'A3', null, null, null, null, 'A1', 'A2', 'A3']);
+    const polyrhythm = track0.polyrhythms[0];
+    edit({arrangement, pasteSelection:{anchor: polyrhythm.notes[1], blocks: copied.blocks}});
+    assert.lengthOf(track0.polyrhythms, 1);
+    assert.deepEqual(polyrhythm.notes.map(note => note.noteStyle?.id ?? null), [null, 'A1', 'A2']);
   });
 
   it('clips a polyrhythm cell that does not fit at the end of the track', () => {

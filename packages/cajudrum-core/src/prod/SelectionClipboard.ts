@@ -200,6 +200,20 @@ function blockCells(block:CopiedTrackBlock): CopiedCell[] {
 // paste edit so recreated polyrhythms can be found; cells that were
 // clipped at the track ends contribute nothing.
 export function getPastedNotes(arrangement:ArrangementView, anchor:NoteView, blocks:CopiedTrackBlock[]): NoteView[] {
+  const internalTarget = getInternalPasteTarget(anchor, blocks);
+  if (internalTarget && arrangement.tracks.includes(anchor.track)) {
+    const block = blocks[0];
+    const cells = blockCells(block);
+    const pastedNotes:NoteView[] = [];
+    let cursor = internalTarget.startIndex;
+    for (let index = 0; index < cells.length; index++) {
+      if (cursor >= 0 && cursor < internalTarget.parentNotes.length)
+        pastedNotes.push(internalTarget.parentNotes[cursor]);
+      cursor++;
+    }
+    return pastedNotes;
+  }
+
   const anchorNote = resolveMainNote(anchor);
   const anchorTrack = anchorNote.track;
   const anchorIndex = anchorTrack.notes.indexOf(anchorNote);
@@ -236,6 +250,22 @@ export function getPastedNotes(arrangement:ArrangementView, anchor:NoteView, blo
 }
 
 
+// The next destination for repeated pastes. Flat single-track blocks
+// anchored on a sub-note advance within that polyrhythm; all other
+// blocks retain their main-note positioning.
+export function getNextPasteAnchor(anchor:NoteView, blocks:CopiedTrackBlock[]): NoteView|null {
+  const internalTarget = getInternalPasteTarget(anchor, blocks);
+  if (internalTarget) {
+    const nextIndex = internalTarget.startIndex + blockCells(blocks[0]).length;
+    return internalTarget.parentNotes[nextIndex] ?? null;
+  }
+
+  const mainAnchor = resolveMainNote(anchor);
+  const nextIndex = mainAnchor.track.notes.indexOf(mainAnchor) + copiedLength(blocks);
+  return mainAnchor.track.notes[nextIndex] ?? null;
+}
+
+
 // Write the copied blocks at the anchor note. Returns whether anything
 // actually changed, plus the visible notes written to (for re-selecting
 // them). Polyrhythm cells recreate their structure at the destination;
@@ -245,6 +275,17 @@ export function getPastedNotes(arrangement:ArrangementView, anchor:NoteView, blo
 // hidden parent notes. A cell that does not fit entirely within the
 // track is skipped — the track is never extended.
 export function applyPaste(arrangement:ArrangementView, anchor:NoteView, blocks:CopiedTrackBlock[]): {changed:boolean, pastedNotes:NoteView[]} {
+  const internalTarget = getInternalPasteTarget(anchor, blocks);
+  if (internalTarget && arrangement.tracks.includes(anchor.track)) {
+    const result = pasteCells(
+      anchor.track as Track,
+      internalTarget.parentNotes as Note[],
+      internalTarget.startIndex,
+      blockCells(blocks[0])
+    );
+    return result;
+  }
+
   const anchorNote = resolveMainNote(anchor);
   const anchorTrack = anchorNote.track;
   const anchorIndex = anchorTrack.notes.indexOf(anchorNote);
@@ -327,6 +368,36 @@ function pasteCells(track:Track, parentNotes:Note[], startIndex:number, cells:Co
   }
 
   return {changed, pastedNotes};
+}
+
+
+function getInternalPasteTarget(anchor:NoteView, blocks:CopiedTrackBlock[]): {parentNotes:NoteView[], startIndex:number}|null {
+  if (!anchor.polyrhythm || blocks.length !== 1)
+    return null;
+
+  const [block] = blocks;
+  if (block.trackOffset !== 0 || block.startOffset !== 0)
+    return null;
+
+  const cells = blockCells(block);
+  if (!cells.length || cells.some(cell => cell.kind !== 'note'))
+    return null;
+
+  const parentNotes = anchor.polyrhythm.notes;
+  const startIndex = parentNotes.indexOf(anchor);
+  return startIndex === -1 ? null : {parentNotes, startIndex};
+}
+
+
+function copiedLength(blocks:CopiedTrackBlock[]): number {
+  let length = 0;
+  for (const block of blocks) {
+    const blockLength = block.cells
+      ? block.cells.reduce((total, cell) => total + (cell.kind === 'polyrhythm' ? cell.span : 1), 0)
+      : block.noteStyles.length;
+    length = Math.max(length, block.startOffset + blockLength);
+  }
+  return length;
 }
 
 
