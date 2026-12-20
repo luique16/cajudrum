@@ -813,10 +813,6 @@ So we're putting them in each track-viewer, where we can position them with no p
   flex-shrink: 1;
 }
 
-.polyrhythm-viewer .note-viewer:nth-child(2n) {
-  background-color: var(--lighter-gray);
-}
-
 .note-details-viewer {
   width: 100%;
   height: 100%;

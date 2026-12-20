@@ -535,6 +535,32 @@ describe('SelectionClipboard: undo after paste', function() {
     assert.deepEqual(repasted.notes.map(note => note.noteStyle?.id ?? null), ['1', null, '2']);
   });
 
+  it('flattens a polyrhythm when its original cell count is re-entered and undo restores it', () => {
+    const cajuDrum = makeUndoCajuDrum('flatten-poly-inst',
+      ['0', '1', '0', '2', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
+      [{id: 99, start: 1, end: 3, length: 3}]);
+    const track = cajuDrum.arrangement.tracks[0] as Track;
+    const originalPolyrhythm = track.polyrhythms[0];
+    const selection = iteratorSelection(track, 1, 3);
+
+    cajuDrum.edit({
+      arrangement: cajuDrum.arrangement,
+      addPolyrhythms: {length: 3, selection}
+    });
+
+    assert.lengthOf(track.polyrhythms, 0);
+    checkIds(track, [null, '1', null, '2']);
+
+    cajuDrum.undo();
+    assert.lengthOf(track.polyrhythms, 1);
+    assert.notEqual(track.polyrhythms[0], originalPolyrhythm);
+    assert.deepEqual(track.polyrhythms[0].notes.map(note => note.noteStyle?.id ?? null), ['1', null, '2']);
+
+    cajuDrum.redo();
+    assert.lengthOf(track.polyrhythms, 0);
+    checkIds(track, [null, '1', null, '2']);
+  });
+
   it('undo after pasting over a polyrhythm brings the original polyrhythm back', () => {
     // Flat 1,2 at main notes 1-2; polyrhythm over main notes 8-10 with
     // sub-notes 2, rest, rest (iterator chars below).
