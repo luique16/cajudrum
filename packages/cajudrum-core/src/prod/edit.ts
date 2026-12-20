@@ -1,5 +1,5 @@
 import type { EditCommand, EditCommand_Arrangement, EditCommand_ArrangementAddPolyrhythms, EditCommand_ArrangementAddTrack, EditCommand_ArrangementClear, EditCommand_ArrangementClearSelection, EditCommand_ArrangementCutSelection, EditCommand_ArrangementLoadSnapshot, EditCommand_ArrangementPasteSelection, EditCommand_ArrangementRemoveTrack, EditCommand_ArrangementTitle, EditCommand_Note, EditCommand_TimeParams, EditCommand_TimeParamsLength, EditCommand_TimeParamsTempo, EditCommand_TimeParamsTimeSignature, EditCommand_Track, EditCommand_TrackClear, EditCommand_TrackRemovePolyrhythm } from './types/edit_commands';
-import type { Arrangement, Note, TimeParams, Track } from './types/general';
+import type { Arrangement, Note, NoteView, TimeParams, Track } from './types/general';
 import { applyCut, applyPaste } from './SelectionClipboard.js';
 import { applyArrangementSnapshot } from './serialisation/snapshot_appliers.js';
 import { getArrangementSnapshot } from './serialisation/snapshots.js';
@@ -114,13 +114,61 @@ function editArrangement(command:EditCommand_Arrangement): boolean {
 
   const addPolyrhythms = (command as EditCommand_ArrangementAddPolyrhythms).addPolyrhythms;
   if (addPolyrhythms) {
-    addPolyrhythms.selection.forEach(({range}) => {
+    addPolyrhythms.selection.forEach(({range, selectedNotes}) => {
       const [start, end] = (range as [Note, Note]);
       const track = start.track;
+      if (flattenEqualSpanPolyrhythm(track, selectedNotes, addPolyrhythms.length))
+        return;
       track.addPolyrhythm(start, end, addPolyrhythms.length);
     });
     return true;
   }
+}
+
+function flattenEqualSpanPolyrhythm(track:Track, selectedNotes:Set<NoteView>, length:number): boolean {
+  for (const polyrhythm of track.polyrhythms) {
+    const parentNotes = polyrhythm.start.polyrhythm?.notes ?? track.notes;
+    const startIndex = parentNotes.indexOf(polyrhythm.start);
+    const endIndex = parentNotes.indexOf(polyrhythm.end);
+    const span = endIndex - startIndex + 1;
+    if (length !== span)
+      continue;
+
+    const visibleNotes = getVisiblePolyrhythmNotes(track, polyrhythm);
+    if (visibleNotes.length !== span
+        || selectedNotes.size !== visibleNotes.length
+        || visibleNotes.some(note => !selectedNotes.has(note)))
+      continue;
+
+    const styles = visibleNotes.map(note => note.noteStyle);
+    for (let index = 0; index < span; index++)
+      parentNotes[startIndex + index].noteStyle = styles[index];
+
+    removePolyrhythmAndChildren(track, polyrhythm);
+    return true;
+  }
+
+  return false;
+}
+
+function getVisiblePolyrhythmNotes(track:Track, polyrhythm:Track['polyrhythms'][number]): Note[] {
+  const notes:Note[] = [];
+  for (const note of polyrhythm.notes) {
+    const nestedPolyrhythm = track.polyrhythms.find(candidate => candidate.start === note);
+    if (nestedPolyrhythm)
+      notes.push(...getVisiblePolyrhythmNotes(track, nestedPolyrhythm));
+    else
+      notes.push(note);
+  }
+  return notes;
+}
+
+function removePolyrhythmAndChildren(track:Track, polyrhythm:Track['polyrhythms'][number]): void {
+  for (const child of [...track.polyrhythms]) {
+    if (child.start.polyrhythm === polyrhythm)
+      removePolyrhythmAndChildren(track, child);
+  }
+  track.removePolyrhythm(polyrhythm);
 }
 
 

@@ -131,6 +131,12 @@ Select notes as usual (click / drag), then:
   region goes back to main-note rests); cutting part of one only erases
   the selected sub-notes. Delete is unchanged: it only erases styles
   and never removes polyrhythm structure.
+- **Manual polyrhythm removal:** selecting all visible cells of a
+  polyrhythm and adding it again with a cell count equal to its span
+  removes the structure instead of creating a 1:1 rhythm. The visible
+  cell styles, including rests, are copied in order to the corresponding
+  parent notes. This is one undoable edit; Ctrl+Z restores the polyrhythm
+  and its cell styles.
 
 Files: `packages/cajudrum-core/src/prod/SelectionClipboard.ts`
 (`copySelection`, `applyPaste`, `applyCut`, `getPastedNotes`,
