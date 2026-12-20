@@ -55,21 +55,29 @@ function addSelectByMousemoveEvents(modeManager:ModeManager) {
   window.addEventListener('mouseup', () => {
     // We need to handle click events first, so we setTimeout to delay this reaction
     setTimeout(() => {
-      modeManager.selectByMouseOverMode = false;
-      startX = null;
-      startY = null;
+      resetDragSelection();
     }, 0)
+  });
+
+  window.addEventListener('blur', resetDragSelection);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden')
+      resetDragSelection();
   });
 
   // If we don't catch the mouseup because the window defocused, we can still look for a mouseenter
   document.body.addEventListener('mouseenter', (event:MouseEvent) => {
     if (modeManager.selectByMouseOverMode && event.buttons !== 1) {
       // Primary button not held down, so we leave select mode
-      modeManager.selectByMouseOverMode = false;
-      startX = null;
-      startY = null;
+      resetDragSelection();
     }
   });
+
+  function resetDragSelection(): void {
+    modeManager.selectByMouseOverMode = false;
+    startX = null;
+    startY = null;
+  }
 }
 
 

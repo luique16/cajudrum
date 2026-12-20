@@ -93,21 +93,44 @@ function useClasses(note:NoteView): string {
   const {timeSignature, stepResolution} = note.track.arrangement.timeParams;
 
   return useMemo(() => {
-    if (inPolyrhythm)
-      return baseNoteClasses;
-
     const classes:string[] = [baseNoteClasses];
-    const {step} = note.timing;
 
-    classes.push(getParityClass(bar, step, timeSignature, stepResolution));
+    classes.push(getNoteParityClass(note));
 
-    if (step === 1)
+    if (!inPolyrhythm && step === 1)
       classes.push('start-of-bar');
 
     return classes.join(' ');
-  }, [inPolyrhythm, bar, step, timeSignature, stepResolution]);
+  }, [note, inPolyrhythm, bar, step, timeSignature, stepResolution]);
 }
 
+export function getNoteParityClass(note:NoteView): string|null {
+  const {track} = note;
+  const position = getNotePosition(note);
+  const noteIndex = Math.max(0, Math.min(
+    track.notes.length - 1,
+    Math.floor((position.start + position.end) / 2)
+  ));
+  const gridNote = track.notes[noteIndex];
+  const {timeSignature, stepResolution} = track.arrangement.timeParams;
+
+  return getParityClass(gridNote.timing.bar, gridNote.timing.step, timeSignature, stepResolution);
+}
+
+function getNotePosition(note:NoteView): {start:number, end:number} {
+  if (!note.polyrhythm) {
+    const index = note.track.notes.indexOf(note);
+    return {start:index, end:index + 1};
+  }
+
+  const {polyrhythm} = note;
+  const start = getNotePosition(polyrhythm.start).start;
+  const end = getNotePosition(polyrhythm.end).end;
+  const width = (end - start) / polyrhythm.notes.length;
+  const index = polyrhythm.notes.indexOf(note);
+
+  return {start:start + index * width, end:start + (index + 1) * width};
+}
 
 export function getParityClass(bar:number, step:number, timeSignature:string, stepResolution:number): string|null {
     if (timeSignature === '4/4' && stepResolution === 16) {
