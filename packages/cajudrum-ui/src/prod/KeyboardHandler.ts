@@ -11,7 +11,7 @@ import {
 import type { ModeManager } from './ModeManager.js';
 import type { SelectionManager } from './SelectionManager.js';
 import type { CajuDrum } from 'cajudrum-core/types';
-import { copySelection, getPastedNotes, resolveMainNote, type CopiedSelection } from 'cajudrum-core';
+import { copySelection, getNextPasteAnchor, getPastedNotes, type CopiedSelection } from 'cajudrum-core';
 
 
 export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer:ArrangementPlayer, cajuDrum:CajuDrum, selectionManager:SelectionManager, modeManager:ModeManager) {
@@ -129,9 +129,7 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
             const pastedNotes = getPastedNotes(cajuDrum.arrangement, anchor, clipboard.blocks);
             if (pastedNotes.length) {
               selectionManager.selectNotes(pastedNotes);
-              const mainAnchor = resolveMainNote(anchor);
-              const nextIndex = mainAnchor.track.notes.indexOf(mainAnchor) + copiedLength(clipboard);
-              selectionManager.setPasteAnchor(mainAnchor.track.notes[nextIndex] ?? null);
+              selectionManager.setPasteAnchor(getNextPasteAnchor(anchor, clipboard.blocks));
             }
           }
           // No clipboard yet, or no anchor to paste at: do nothing, and
@@ -218,16 +216,4 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
     const stepDuration = arrangementPlayer.realTimeLength / stepCount;
     return Math.max(0, Math.min(stepCount - 1, Math.floor(arrangementPlayer.currentPosition / stepDuration)));
   }
-}
-
-
-function copiedLength(selection:CopiedSelection): number {
-  let length = 0;
-  for (const block of selection.blocks) {
-    const blockLength = block.cells
-      ? block.cells.reduce((total, cell) => total + (cell.kind === 'polyrhythm' ? cell.span : 1), 0)
-      : block.noteStyles.length;
-    length = Math.max(length, block.startOffset + blockLength);
-  }
-  return length;
 }
