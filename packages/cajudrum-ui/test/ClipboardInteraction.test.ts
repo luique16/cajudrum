@@ -32,6 +32,9 @@ describe('clipboard interaction', () => {
   it('pastes repeatedly at advancing positions and allows a click after cut', async () => {
     const keydownHandlers:((event:KeyboardEvent) => void)[] = [];
     vi.stubGlobal('HTMLInputElement', class {});
+    vi.stubGlobal('HTMLTextAreaElement', class {});
+    vi.stubGlobal('HTMLSelectElement', class {});
+    vi.stubGlobal('HTMLElement', class {});
     vi.stubGlobal('window', {
       addEventListener: (type:string, handler:(event:KeyboardEvent) => void) => {
         if (type === 'keydown')
@@ -186,6 +189,9 @@ describe('clipboard interaction', () => {
   it('recognizes Ctrl+Shift and CapsLock clipboard shortcuts', async () => {
     const keydownHandlers:((event:KeyboardEvent) => void)[] = [];
     vi.stubGlobal('HTMLInputElement', class {});
+    vi.stubGlobal('HTMLTextAreaElement', class {});
+    vi.stubGlobal('HTMLSelectElement', class {});
+    vi.stubGlobal('HTMLElement', class {});
     vi.stubGlobal('window', {
       addEventListener: (type:string, handler:(event:KeyboardEvent) => void) => {
         if (type === 'keydown')
