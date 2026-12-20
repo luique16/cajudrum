@@ -3,7 +3,7 @@ import type { ArrangementSnapshot, SerialisedArrangement } from 'cajudrum-core/t
 import { createCajuDrumPlayer } from 'cajudrum-player';
 import { createCajuDrumUi, getSessionSnapshot, resetSessionVariables } from 'cajudrum-ui';
 import { bateriaInstruments } from './bateria-instruments';
-import { demoSongString } from './demo-song';
+import { demoArrangement } from './demo-song';
 
 
 // When this script executes, we update the existing DOM to show the "go!" button
@@ -29,8 +29,6 @@ import { demoSongString } from './demo-song';
     loadButtonWrapper.append(loadButton);
   } else {
     const sessionSnapshot = getSessionSnapshot();
-    const demoArrangement = {composition:demoSongString, version:2, title: ''};
-
     if (sessionSnapshot) {
       loadButtonWrapper.innerHTML = "<p>You've got a beat here. Pick up where you left off?</p>"
 
