@@ -93,7 +93,7 @@ export interface EditCommand_TrackClear {
 
 export interface EditCommand_Note {
   note: NoteView
-  noteStyle: NoteStyle
+  noteStyle: NoteStyle | null
 }
 
 export interface EditCommand_TimeParamsTimeSignature {
