@@ -18,7 +18,15 @@ https://luique16.github.io/cajudrum/.
 ## What was cloned unchanged
 
 Everything functional: the step sequencer, transport, arrangement, undo/redo,
-sharing via URL, the 33 bateria samples, the demo song, and all tests.
+sharing via URL, the 33 bateria samples, and all tests.
+
+## Default beat
+
+- The initial beat and "Start fresh" use the serialized arrangement in
+  `packages/cajudrum-webapp/src/demo-song.ts`: "Samba base" at 110 BPM. Its
+  composition matches the shared-link `a2` value. Shared links and recoverable
+  sessions retain precedence; this default is used only where the previous demo
+  was used.
 
 ## What was rethemed (v1 only)
 
@@ -331,7 +339,7 @@ share links keep working; new note styles only append to the click cycle.
 ## What was intentionally NOT changed
 
 - Internal workspace/package names (`cajudrum-*`) — renaming breaks the build.
-- Layout, behaviour, sounds, demo song, tests.
+- Layout, behaviour and sounds.
 - Instrument icons (`www/images/instrument-icons/*`) — they are instruments, not bananas.
 
 ## Deploy (GitHub Pages)
