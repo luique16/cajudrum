@@ -123,6 +123,7 @@ export function createKeyboardHandler(eventEngine:EventEngine, arrangementPlayer
             : selectionManager.getAnchor();
           if (clipboard && anchor) {
             cajuDrum.edit({arrangement:cajuDrum.arrangement, pasteSelection:{anchor, blocks:clipboard.blocks}});
+            selectionManager.finishPasteTargeting();
             // Read the pasted region back after the edit, so the
             // sub-notes of any recreated polyrhythms get selected too.
             const pastedNotes = getPastedNotes(cajuDrum.arrangement, anchor, clipboard.blocks);

@@ -7,10 +7,12 @@ export interface SelectionManager extends Subscribable {
   handleMouseDown(note:NoteView)
   handleDragSelect(note:NoteView)
   enablePasteTargeting(): void
-  handlePasteTargetClick(note:NoteView): boolean
+  finishPasteTargeting(): void
+  handlePasteTargetClick(note:NoteView, isPlainClick:boolean): boolean
   getPasteAnchor(): NoteView|null
   hasPasteAnchor(): boolean
   setPasteAnchor(note:NoteView|null): void
+  consumePostPasteClick(): boolean
   deselectAll(): void
   // The note the current selection was started from (the first note the
   // user clicked); used as the default paste location.
@@ -35,12 +37,14 @@ export function createSelectionManager(): SelectionManager {
   let pasteAnchor:NoteView|null = null;
   let pasteAnchorSet = false;
   let pasteTargeting = false;
+  let postPasteClick = false;
   let lastClickedNote:NoteView|null = null; // lastClickedNote is so we can skip rejigging selection when nothing will change
   let lastMouseDownNote:NoteView|null = null; // In select-by-drag mode, this will be the anchor
 
   return {
-    isSelected, handleClick, handleMouseDown, handleDragSelect, enablePasteTargeting, handlePasteTargetClick,
-    getPasteAnchor, hasPasteAnchor, setPasteAnchor, deselectAll, getAnchor, selectNotes, selections: trackSelections,
+    isSelected, handleClick, handleMouseDown, handleDragSelect, enablePasteTargeting, finishPasteTargeting, handlePasteTargetClick,
+    getPasteAnchor, hasPasteAnchor, setPasteAnchor, consumePostPasteClick, deselectAll, getAnchor, selectNotes,
+    selections: trackSelections,
     subscribe:publisher.subscribe, unsubscribe:publisher.unsubscribe
   };
 
@@ -50,9 +54,13 @@ export function createSelectionManager(): SelectionManager {
     pasteAnchorSet = false;
   }
 
+  function finishPasteTargeting(): void {
+    pasteTargeting = false;
+  }
 
-  function handlePasteTargetClick(note:NoteView): boolean {
-    if (!pasteTargeting)
+
+  function handlePasteTargetClick(note:NoteView, isPlainClick:boolean): boolean {
+    if (!pasteTargeting || !isPlainClick)
       return false;
 
     restartSelection(note);
@@ -75,6 +83,15 @@ export function createSelectionManager(): SelectionManager {
   function setPasteAnchor(note:NoteView|null): void {
     pasteAnchor = note;
     pasteAnchorSet = true;
+    pasteTargeting = false;
+    postPasteClick = true;
+  }
+
+
+  function consumePostPasteClick(): boolean {
+    const shouldCycle = postPasteClick;
+    postPasteClick = false;
+    return shouldCycle;
   }
 
 
@@ -113,6 +130,7 @@ export function createSelectionManager(): SelectionManager {
 
 
   function handleClick(clickedNote:NoteView) {
+    postPasteClick = false;
     if (clickedNote === lastClickedNote) {
       // Special case: Deselect when clicking the anchor, if it's the only note selected
       // This should only be the case if the anchor was clicked last
@@ -228,6 +246,7 @@ export function createSelectionManager(): SelectionManager {
     pasteAnchor = null;
     pasteAnchorSet = false;
     pasteTargeting = false;
+    postPasteClick = false;
     if (trackSelections.size) {
       anchor = null;
       lastClickedNote = null;

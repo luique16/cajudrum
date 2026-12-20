@@ -1,7 +1,7 @@
 import '../../cajudrum-core/src/test/lib/set-global-mocks.js';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CajuDrum, NoteStyle, NoteView } from 'cajudrum-core/types';
+import type { CajuDrum, EditCommand, NoteStyle, NoteView } from 'cajudrum-core/types';
 import type { ArrangementPlayer } from 'cajudrum-player/types';
 import type { Instrument } from '../../cajudrum-core/src/prod/types/general.js';
 import type { ModeManager } from '../prod/ModeManager.js';
@@ -22,7 +22,7 @@ describe('clipboard interaction', () => {
     selectionManager.selectNotes([source]);
     selectionManager.enablePasteTargeting();
 
-    expect(selectionManager.handlePasteTargetClick(destination)).toBe(true);
+    expect(selectionManager.handlePasteTargetClick(destination, true)).toBe(true);
     expect(selectionManager.getPasteAnchor()).toBe(destination);
     expect(selectionManager.getAnchor()).toBe(destination);
     expect(selectionManager.selections.get(track)?.selectedNotes.has(destination)).toBe(true);
@@ -78,18 +78,71 @@ describe('clipboard interaction', () => {
 
     selectionManager.selectNotes([track.notes[1], track.notes[2]]);
     press('c');
-    expect(selectionManager.handlePasteTargetClick(track.notes[5])).toBe(true);
+    expect(selectionManager.handlePasteTargetClick(track.notes[5], true)).toBe(true);
     press('v');
+    expect(selectionManager.hasPasteAnchor()).toBe(true);
+    expect(selectionManager.getPasteAnchor()).toBe(track.notes[7]);
     press('v');
+    expect(selectionManager.getPasteAnchor()).toBe(track.notes[9]);
     expect(track.notes.slice(5, 9).map(note => note.noteStyle?.id)).toEqual(['hit', 'hit', 'hit', 'hit']);
 
+    const {handleNoteClick} = await import('../src/prod/components/note/NoteViewer.js');
+    const editSpy = vi.fn<(command:EditCommand) => void>();
+    handleNoteClick(track.notes[12], false, selectionManager, {
+      mobileSelectionMode:false, selectByMouseOverMode:false
+    } as ModeManager, editSpy);
+    expect(editSpy).toHaveBeenCalledWith({note:track.notes[12], noteStyle:style});
+    expect(selectionManager.selections.size).toBe(0);
+
+    selectionManager.selectNotes([track.notes[7], track.notes[8]]);
     press('x');
-    expect(selectionManager.handlePasteTargetClick(track.notes[10])).toBe(true);
+    expect(selectionManager.handlePasteTargetClick(track.notes[10], true)).toBe(true);
     press('v');
     expect(track.notes[7].noteStyle).toBeNull();
     expect(track.notes[8].noteStyle).toBeNull();
     expect(track.notes[10].noteStyle?.id).toBe('hit');
     expect(track.notes[11].noteStyle?.id).toBe('hit');
+  });
+
+  it('does not capture Shift, mobile, or drag-end clicks as paste targets', async () => {
+    vi.stubGlobal('window', {addEventListener:vi.fn()});
+    const {createArrangement} = await import('../../cajudrum-core/src/prod/Arrangement.js');
+    const {createTimeParams} = await import('../../cajudrum-core/src/prod/TimeParams.js');
+    const {createSelectionManager} = await import('../src/prod/SelectionManager.js');
+    const {handleNoteClick} = await import('../src/prod/components/note/NoteViewer.js');
+    const arrangement = createArrangement(createTimeParams('4/4', 120, 1, '1/4', 16));
+    const instrument = {
+      id:'drag-test', displayOrder:0, displayName:'drag-test', icon:'', colourGroup:'blue',
+      noteStyles:{}, loaded:true, subscribe() {}, unsubscribe() {}
+    } as Instrument;
+    const track = arrangement.addTrack(instrument);
+    const selectionManager = createSelectionManager();
+    selectionManager.enablePasteTargeting();
+    selectionManager.handleClick(track.notes[1]);
+    selectionManager.handleClick(track.notes[2]);
+    selectionManager.handleMouseDown(track.notes[4]);
+    selectionManager.handleDragSelect(track.notes[6]);
+
+    const selectedBeforeFinalClick = [...selectionManager.selections.get(track)!.selectedNotes];
+    expect(selectedBeforeFinalClick).toEqual(track.notes.slice(4, 7));
+    handleNoteClick(track.notes[6], false, selectionManager, {
+      mobileSelectionMode:false, selectByMouseOverMode:true
+    } as ModeManager, vi.fn());
+    expect(selectionManager.selections.get(track)!.selectedNotes).toEqual(new Set(selectedBeforeFinalClick));
+
+    handleNoteClick(track.notes[8], true, selectionManager, {
+      mobileSelectionMode:false, selectByMouseOverMode:false
+    } as ModeManager, vi.fn());
+    expect(selectionManager.getPasteAnchor()).toBeNull();
+    expect(selectionManager.isSelected(track.notes[8])).toBe(true);
+    handleNoteClick(track.notes[9], false, selectionManager, {
+      mobileSelectionMode:true, selectByMouseOverMode:false
+    } as ModeManager, vi.fn());
+    expect(selectionManager.getPasteAnchor()).toBeNull();
+    expect(selectionManager.isSelected(track.notes[9])).toBe(true);
+
+    selectionManager.enablePasteTargeting();
+    expect(selectionManager.handlePasteTargetClick(track.notes[8], true)).toBe(true);
   });
 
   it('keeps a whole polyrhythm selected when a multitrack drag touches its edge', async () => {

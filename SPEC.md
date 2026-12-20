@@ -99,7 +99,9 @@ Select notes as usual (click / drag), then:
   clipboard. **Ctrl+V / Cmd+V** — paste the copied block starting at that
   clicked note; without a destination click, it uses the current selection
   anchor. The pasted region ends up selected (polyrhythm sub-notes
-  included), and repeating paste advances past the copied block.
+  included). Destination-click mode ends after the first paste, so the next
+  plain click has its usual note behavior; repeating paste advances past
+  the copied block.
 - The copied block is normalized to the selection's top-left: offsets are
   independent of drag direction and of which selected note anchored the
   selection. Ctrl/Cmd+Shift+C/X/V and CapsLock letter keys work too.
