@@ -46,17 +46,25 @@ describe('SelectionClipboard: copy/paste of selected blocks', function() {
     checkIds(track1, [null, null, 'B1', 'B2', 'B3', null, null, null, null, 'B1', 'B2', 'B3']);
   });
 
-  it('pastes at a different anchor track, shifting the blocks between tracks', () => {
+  it('normalizes offsets to the selection start, even when anchored outside its top-left', () => {
     const selections = selection(track0, 1, 3);
     selections.set(track1, trackSelection(track1, 2, 4));
-    const copied = copySelection(selections, track1.notes[2]);
+    const copied = copySelection(selections, track1.notes[4]);
     assert.isNotNull(copied);
+    assert.equal(copied.anchor, track0.notes[1]);
+    assert.deepEqual(copied.blocks.map(block => [block.trackOffset, block.startOffset]), [[0, 0], [1, 1]]);
     edit({arrangement, pasteSelection:{anchor: track0.notes[5], blocks: copied.blocks}});
-    // Track 1's block lands on track 0; track 0's block would land on the
-    // track above track 0, which does not exist, so it is dropped. Track 0's
-    // original A1/A2/A3 at steps 2-4 are untouched by the paste.
-    checkIds(track0, [null, 'A1', 'A2', 'A3', null, 'B1', 'B2', 'B3']);
-    checkIds(track1, [null, null, 'B1', 'B2', 'B3']);
+    checkIds(track0, [null, 'A1', 'A2', 'A3', null, 'A1', 'A2', 'A3']);
+    checkIds(track1, [null, null, 'B1', 'B2', 'B3', null, 'B1', 'B2', 'B3']);
+  });
+
+  it('normalizes a right-to-left selection to its earliest note', () => {
+    const copied = copySelection(selection(track0, 1, 3), track0.notes[3]);
+    assert.isNotNull(copied);
+    assert.equal(copied.anchor, track0.notes[1]);
+    assert.equal(copied.blocks[0].startOffset, 0);
+    edit({arrangement, pasteSelection:{anchor: track0.notes[8], blocks: copied.blocks}});
+    checkIds(track0, [null, 'A1', 'A2', 'A3', null, null, null, null, 'A1', 'A2', 'A3']);
   });
 
   it('clips a paste at the end of the track instead of extending it', () => {
@@ -212,7 +220,7 @@ describe('SelectionClipboard: copy/paste of selected blocks', function() {
     track0.polyrhythms[0].notes[1].noteStyle = makeStyle('X');
     track0.addPolyrhythm(track0.notes[8], track0.notes[11], 5);
     track0.polyrhythms[1].notes[0].noteStyle = makeStyle('Y');
-    const selections = iteratorSelection(track0, 0, 3); // main 0 + 3 sub-notes... anchor at main 1 below
+    const selections = iteratorSelection(track0, 1, 3); // The three sub-notes
     const copied = copySelection(selections, track0.notes[1]);
     assert.isNotNull(copied);
     edit({arrangement, pasteSelection:{anchor: track0.notes[8], blocks: copied.blocks}});
@@ -290,7 +298,7 @@ describe('SelectionClipboard: copy/paste of selected blocks', function() {
   it('clips a polyrhythm cell that does not fit at the end of the track', () => {
     track0.addPolyrhythm(track0.notes[1], track0.notes[3], 3);
     track0.polyrhythms[0].notes[0].noteStyle = makeStyle('X');
-    const selections = iteratorSelection(track0, 0, 3); // main 0 + sub-notes; anchor main 1
+    const selections = iteratorSelection(track0, 1, 3); // The three sub-notes
     const copied = copySelection(selections, track0.notes[1]);
     assert.isNotNull(copied);
     track0.notes[14].noteStyle = makeStyle('C');
@@ -311,7 +319,7 @@ describe('SelectionClipboard: copy/paste of selected blocks', function() {
   it('multi-track paste with a polyrhythm on one track only', () => {
     track0.addPolyrhythm(track0.notes[1], track0.notes[3], 3);
     track0.polyrhythms[0].notes[2].noteStyle = makeStyle('X');
-    const selections = iteratorSelection(track0, 0, 3); // main 0 + sub-notes
+    const selections = iteratorSelection(track0, 1, 3); // The three sub-notes
     selections.set(track1, trackSelection(track1, 2, 4)); // B1 B2 B3
     const copied = copySelection(selections, track0.notes[1]);
     assert.isNotNull(copied);

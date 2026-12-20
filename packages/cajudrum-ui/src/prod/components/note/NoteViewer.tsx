@@ -34,7 +34,9 @@ export function NoteViewer({note}:{note:NoteView}): JSX.Element {
   useSubscription(note, () => setNoteStyle(note.noteStyle));
 
   const handleClick = useCallback((event:React.MouseEvent) => {
-    if (event.shiftKey || modeManager.mobileSelectionMode) {
+    if (selectionManager.handlePasteTargetClick(note)) {
+      // The copied block owns the next plain click as its destination.
+    } else if (event.shiftKey || modeManager.mobileSelectionMode) {
       selectionManager.handleClick(note);
     } else if (!modeManager.selectByMouseOverMode) { // We ignore the click event at the end of a select-by-mouseover action
       if (selectionManager.selections.size)

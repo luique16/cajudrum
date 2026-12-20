@@ -14,7 +14,7 @@
     "dev": "npm run dev -w cajudrum-webapp",
     "build": "node scripts/generate-sounds.mjs && npm run build -w cajudrum-webapp",
     "preview": "npm run preview -w cajudrum-webapp",
-    "test": "npm run test -w cajudrum-core",
+    "test": "npm run test -w cajudrum-core && vitest run --root packages/cajudrum-ui",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint ."
   },

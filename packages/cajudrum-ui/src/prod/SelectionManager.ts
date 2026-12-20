@@ -6,9 +6,14 @@ export interface SelectionManager extends Subscribable {
   handleClick(note:NoteView): void
   handleMouseDown(note:NoteView)
   handleDragSelect(note:NoteView)
+  enablePasteTargeting(): void
+  handlePasteTargetClick(note:NoteView): boolean
+  getPasteAnchor(): NoteView|null
+  hasPasteAnchor(): boolean
+  setPasteAnchor(note:NoteView|null): void
   deselectAll(): void
   // The note the current selection was started from (the first note the
-  // user clicked). Copy/paste use it as the block's anchor.
+  // user clicked); used as the default paste location.
   getAnchor(): NoteView|null
   // Replace the current selection with exactly these notes, grouped by
   // track. Used after a paste, to select the region that was pasted.
@@ -27,13 +32,50 @@ export function createSelectionManager(): SelectionManager {
   const publisher = createPublisher();
   const trackSelections:Map<TrackView, TrackSelection> = new Map();
   let anchor:NoteView|null = null;
+  let pasteAnchor:NoteView|null = null;
+  let pasteAnchorSet = false;
+  let pasteTargeting = false;
   let lastClickedNote:NoteView|null = null; // lastClickedNote is so we can skip rejigging selection when nothing will change
   let lastMouseDownNote:NoteView|null = null; // In select-by-drag mode, this will be the anchor
 
   return {
-    isSelected, handleClick, handleMouseDown, handleDragSelect, deselectAll, getAnchor, selectNotes, selections: trackSelections,
+    isSelected, handleClick, handleMouseDown, handleDragSelect, enablePasteTargeting, handlePasteTargetClick,
+    getPasteAnchor, hasPasteAnchor, setPasteAnchor, deselectAll, getAnchor, selectNotes, selections: trackSelections,
     subscribe:publisher.subscribe, unsubscribe:publisher.unsubscribe
   };
+
+  function enablePasteTargeting(): void {
+    pasteTargeting = true;
+    pasteAnchor = null;
+    pasteAnchorSet = false;
+  }
+
+
+  function handlePasteTargetClick(note:NoteView): boolean {
+    if (!pasteTargeting)
+      return false;
+
+    restartSelection(note);
+    lastClickedNote = note;
+    pasteAnchor = note;
+    pasteAnchorSet = true;
+    return true;
+  }
+
+
+  function getPasteAnchor(): NoteView|null {
+    return pasteAnchor;
+  }
+
+  function hasPasteAnchor(): boolean {
+    return pasteAnchorSet;
+  }
+
+
+  function setPasteAnchor(note:NoteView|null): void {
+    pasteAnchor = note;
+    pasteAnchorSet = true;
+  }
 
 
   function getAnchor(): NoteView|null {
@@ -117,19 +159,19 @@ export function createSelectionManager(): SelectionManager {
         if (knownNote) {
           const leftEdgeTest = knownNoteIsOnLeftEdge
             ? (note:NoteView) => note === knownNote
-            : getAboutHalfCoveredTest(leftBound, rightBound);
+            : getOverlappingNotesTest(leftBound, rightBound);
           deselectUntilMatch(trackSelection, noteIterator, leftEdgeTest);
 
           if (knownNoteIsOnRightEdge) {
             if (!knownNoteIsOnLeftEdge) // If it's both edges, it's already been added
               selectUntilMatch(trackSelection, noteIterator, note => note === knownNote);
           } else {
-            selectUntilNoMoreMatches(trackSelection, noteIterator, getAboutHalfCoveredTest(leftBound, rightBound));
+            selectUntilNoMoreMatches(trackSelection, noteIterator, getOverlappingNotesTest(leftBound, rightBound));
           }
 
           deselectUntilNoMoreSelected(trackSelection, noteIterator);
         } else {
-          const inclusionTest = getAboutHalfCoveredTest(leftBound, rightBound);
+          const inclusionTest = getOverlappingNotesTest(leftBound, rightBound);
 
           deselectUntilMatch(trackSelection, noteIterator, inclusionTest);
           selectUntilNoMoreMatches(trackSelection, noteIterator, inclusionTest);
@@ -183,6 +225,9 @@ export function createSelectionManager(): SelectionManager {
 
 
   function deselectAll() {
+    pasteAnchor = null;
+    pasteAnchorSet = false;
+    pasteTargeting = false;
     if (trackSelections.size) {
       anchor = null;
       lastClickedNote = null;
@@ -208,26 +253,11 @@ function createTrackSelection(note?:NoteView): TrackSelection {
 }
 
 
-function getAboutHalfCoveredTest(leftBound:number, rightBound:number): ((note:NoteView) => boolean) {
-  const selectionWidth = rightBound - leftBound;
-
+function getOverlappingNotesTest(leftBound:number, rightBound:number): ((note:NoteView) => boolean) {
   return (note:NoteView) => {
     const testElement = document.getElementById('note-' + note.id);
-    const {left, right, width} = testElement.getBoundingClientRect();
-
-    if (right > rightBound) {
-      if (left > rightBound)
-        return false; // This element is to the right of the selection area, with no overlap
-      if (left > leftBound)
-        return (rightBound - left) / width > 0.4; // This element covers the right edge of the selection area
-      return selectionWidth / width > 0.4; // This element is wider than the selection area, and completely covers it
-    } else {
-      if (right < leftBound)
-        return false; // This element is to the left of the selection area, with no overlap
-      if (left < leftBound)
-        return (right - leftBound) / width > 0.4; // This element covers the left edge of the selection area
-      return true; // This element is completely inside the selection area
-    }
+    const {left, right} = testElement.getBoundingClientRect();
+    return right > leftBound && left < rightBound;
   }
 }
 
