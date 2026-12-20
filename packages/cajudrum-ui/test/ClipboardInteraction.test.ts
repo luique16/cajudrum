@@ -107,6 +107,81 @@ describe('clipboard interaction', () => {
     expect(track.notes[11].noteStyle?.id).toBe('hit');
   });
 
+  it('pastes repeatedly inside a polyrhythm and stops at its end', async () => {
+    const keydownHandlers:((event:KeyboardEvent) => void)[] = [];
+    vi.stubGlobal('HTMLInputElement', class {});
+    vi.stubGlobal('HTMLTextAreaElement', class {});
+    vi.stubGlobal('HTMLSelectElement', class {});
+    vi.stubGlobal('HTMLElement', class {});
+    vi.stubGlobal('window', {
+      addEventListener: (type:string, handler:(event:KeyboardEvent) => void) => {
+        if (type === 'keydown')
+          keydownHandlers.push(handler);
+      }
+    });
+    const {createArrangement} = await import('../../cajudrum-core/src/prod/Arrangement.js');
+    const {createTimeParams} = await import('../../cajudrum-core/src/prod/TimeParams.js');
+    const {edit} = await import('../../cajudrum-core/src/prod/edit.js');
+    const {createKeyboardHandler} = await import('../src/prod/KeyboardHandler.js');
+    const {createSelectionManager} = await import('../src/prod/SelectionManager.js');
+    const arrangement = createArrangement(createTimeParams('4/4', 120, 1, '1/4', 16));
+    const instrument = {
+      id:'internal-paste-test', displayOrder:0, displayName:'internal-paste-test', icon:'', colourGroup:'blue',
+      noteStyles:{}, loaded:true, subscribe() {}, unsubscribe() {}
+    } as Instrument;
+    const style = {
+      id:'hit', symbol:{string:'x'}, audioBuffer:null, instrument
+    } as NoteStyle;
+    instrument.noteStyles.hit = style;
+    const track = arrangement.addTrack(instrument);
+    track.addPolyrhythm(track.notes[3], track.notes[6], 6);
+    const polyrhythm = track.polyrhythms[0];
+    polyrhythm.notes[0].noteStyle = style;
+    polyrhythm.notes[1].noteStyle = style;
+    const selectionManager = createSelectionManager();
+    const cajuDrum = {
+      arrangement,
+      edit: (command:Parameters<typeof edit>[0]) => edit(command),
+      undo:vi.fn(),
+      redo:vi.fn()
+    } as unknown as CajuDrum;
+    createKeyboardHandler(
+      {} as never,
+      {} as ArrangementPlayer,
+      cajuDrum,
+      selectionManager,
+      {} as ModeManager
+    );
+
+    function press(key:string): void {
+      keydownHandlers[0]({
+        key, ctrlKey:true, metaKey:false, shiftKey:false, target:null, preventDefault:vi.fn()
+      } as unknown as KeyboardEvent);
+    }
+
+    selectionManager.selectNotes(polyrhythm.notes.slice(0, 2));
+    press('c');
+    expect(selectionManager.handlePasteTargetClick(polyrhythm.notes[2], true)).toBe(true);
+    press('v');
+    expect(track.polyrhythms).toContain(polyrhythm);
+    expect(polyrhythm.notes.slice(2, 4).map(note => note.noteStyle?.id)).toEqual(['hit', 'hit']);
+    expect(selectionManager.isSelected(polyrhythm.notes[2])).toBe(true);
+    expect(selectionManager.isSelected(polyrhythm.notes[3])).toBe(true);
+    expect(selectionManager.getPasteAnchor()).toBe(polyrhythm.notes[4]);
+
+    press('v');
+    expect(polyrhythm.notes.slice(4, 6).map(note => note.noteStyle?.id)).toEqual(['hit', 'hit']);
+    expect(selectionManager.isSelected(polyrhythm.notes[4])).toBe(true);
+    expect(selectionManager.isSelected(polyrhythm.notes[5])).toBe(true);
+    expect(selectionManager.hasPasteAnchor()).toBe(true);
+    expect(selectionManager.getPasteAnchor()).toBeNull();
+
+    press('v');
+    expect(polyrhythm.notes.map(note => note.noteStyle?.id ?? null))
+      .toEqual(['hit', 'hit', 'hit', 'hit', 'hit', 'hit']);
+    expect(track.polyrhythms).toContain(polyrhythm);
+  });
+
   it('does not capture Shift, mobile, or drag-end clicks as paste targets', async () => {
     vi.stubGlobal('window', {addEventListener:vi.fn()});
     const {createArrangement} = await import('../../cajudrum-core/src/prod/Arrangement.js');
