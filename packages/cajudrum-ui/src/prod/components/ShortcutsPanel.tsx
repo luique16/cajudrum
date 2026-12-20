@@ -34,7 +34,6 @@ export function ShortcutsPanel(): JSX.Element {
           <dt>Ctrl/Cmd+Shift+Z ou Ctrl+Y</dt><dd>Refazer</dd>
           <dt>Ctrl/Cmd+S</dt><dd>Salvar rápido</dd>
           <dt>Ctrl/Cmd+Shift+S</dt><dd>Abrir Meus beats</dd>
-          <dt>Alt (segurar)</dt><dd>Ativar modo de excluir polirritmos</dd>
           <dt>Backspace / Delete</dt><dd>Apagar seleção</dd>
         </dl>
         <button className="push-button shortcuts-done" onClick={() => toggleOverlay('shortcuts', 'hide')}>
