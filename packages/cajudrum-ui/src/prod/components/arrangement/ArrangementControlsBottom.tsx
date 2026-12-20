@@ -1,35 +1,16 @@
 import type { ArrangementView } from 'cajudrum-core/types';
-import { useContext, useState } from 'react';
+import { useContext } from 'react';
 import { ArrangementPlayerContext } from './ArrangementViewer.js';
 import { Overlay, toggleOverlay } from '../Overlay.js';
 import { ExpandingSpacer } from '../ExpandingSpacer.js';
 import { SmallSpacer } from '../SmallSpacer.js';
-import { useSubscription } from '../../hooks/useSubscription.js'
-import { useArrangementAndTracksSubscription } from '../../hooks/useArrangementAndTracksSubscription.js'
-import { ServicesContext } from "../CajuDrumViewer.js";
 import { useEditCommand } from '../../hooks/useEditCommand.js';
 
 
 
 export function ArrangementControlsBottom(): JSX.Element {
   const arrangement:ArrangementView = useContext(ArrangementPlayerContext).arrangement;
-  const modeManager = useContext(ServicesContext).modeManager;
   const edit = useEditCommand();
-
-  const [arePolyrhythms, setArePolyrhythms] = useState(hasPolyrhythms(arrangement));
-  useArrangementAndTracksSubscription(arrangement, () => {
-    const arePolyrhythms = hasPolyrhythms(arrangement);
-    if (!arePolyrhythms) {
-      toggleOverlay('delete_polyrhythms', 'hide');
-      modeManager.deletePolyrhythmMode = false;
-    }
-    setArePolyrhythms(arePolyrhythms);
-  });
-
-  useSubscription(modeManager, () => {
-    if (!modeManager.deletePolyrhythmMode)
-      toggleOverlay('delete_polyrhythms', 'hide');
-  });
 
   return (
     <div className="arrangement-controls arrangement-controls-bottom overlay-wrapper">
@@ -40,20 +21,6 @@ export function ArrangementControlsBottom(): JSX.Element {
 
       <SmallSpacer />
       <ExpandingSpacer />
-
-      {
-        arePolyrhythms
-        ? (
-          <>
-            <button
-              className="push-button"
-              onClick={() => (modeManager.deletePolyrhythmMode = true, toggleOverlay('delete_polyrhythms', 'show'))}
-            >Delete polyrhythms...</button>
-            <SmallSpacer />
-          </>
-        )
-        : (<></>)
-      }
 
       <button
         className="push-button"
@@ -80,30 +47,6 @@ export function ArrangementControlsBottom(): JSX.Element {
         </div>
       </Overlay>
 
-      <Overlay name="delete_polyrhythms">
-        <div style={{
-          display: 'flex',
-          height: '100%',
-          width: '100%',
-          boxSizing: 'border-box'
-        }}>
-          <ExpandingSpacer />
-          <button
-            className="push-button"
-            onClick={() => modeManager.deletePolyrhythmMode = false}
-          >Done</button>
-        </div>
-      </Overlay>
     </div>
   );
-}
-
-
-function hasPolyrhythms(arrangement:ArrangementView): boolean {
-  for (const track of arrangement.tracks) {
-    if (track.polyrhythms.length)
-      return true;
-  }
-
-  return false;
 }

@@ -66,8 +66,7 @@ describe('clipboard interaction', () => {
       {} as never,
       {} as ArrangementPlayer,
       cajuDrum,
-      selectionManager,
-      {} as ModeManager
+      selectionManager
     );
 
     function press(key:string): void {
@@ -200,8 +199,7 @@ describe('clipboard interaction', () => {
       {} as never,
       {} as ArrangementPlayer,
       {arrangement:{}, edit:vi.fn(), undo:vi.fn(), redo:vi.fn()} as unknown as CajuDrum,
-      selectionManager,
-      {} as ModeManager
+      selectionManager
     );
 
     for (const [key, shiftKey] of [['C', true], ['X', true], ['V', true], ['C', false]] as const) {
