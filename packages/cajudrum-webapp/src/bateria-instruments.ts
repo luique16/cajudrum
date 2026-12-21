@@ -4,7 +4,7 @@ export const bateriaInstruments:PackedInstrument[] = [
   {
     id: '0',
     displayOrder: 0,
-    displayName: 'Agogo',
+    displayName: 'Agogô',
     icon: 'images/instrument-icons/agogo.svg',
     packedNoteStyles: [
       {
@@ -12,7 +12,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Agogo_Low.mp3',
         symbol: {
           src:'images/icons/arrow_down.svg',
-          string: 'low'
+          string: 'grave'
         }
       },
       {
@@ -20,7 +20,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Agogo_High.mp3',
         symbol: {
           src:'images/icons/arrow_up.svg',
-          string: 'high'
+          string: 'agudo'
         }
       }
     ],
@@ -29,7 +29,7 @@ export const bateriaInstruments:PackedInstrument[] = [
   {
     id: 'a',
     displayOrder: 1,
-    displayName: '4-Bell Agogo',
+    displayName: 'Agogô de 4 bocas',
     icon: 'images/instrument-icons/agogogogo.svg',
     packedNoteStyles: [
       {
@@ -37,7 +37,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: '4_Bell_Agogo_Low_Low.mp3',
         symbol: {
           src:'images/icons/arrow_down_with_line.svg',
-          string: 'low'
+          string: 'grave'
         }
       },
       {
@@ -45,7 +45,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: '4_Bell_Agogo_Low.mp3',
         symbol: {
           src:'images/icons/arrow_half_down.svg',
-          string: 'high'
+          string: 'agudo'
         }
       },
       {
@@ -53,7 +53,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: '4_Bell_Agogo_High.mp3',
         symbol: {
           src:'images/icons/arrow_half_up.svg',
-          string: 'low'
+          string: 'grave'
         }
       },
       {
@@ -61,7 +61,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: '4_Bell_Agogo_High_High.mp3',
         symbol: {
           src:'images/icons/arrow_up_with_line.svg',
-          string: 'high'
+          string: 'agudo'
         }
       }
     ],
@@ -78,7 +78,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Chocalho_Accent.mp3',
         symbol: {
           src:'images/icons/x_big.svg',
-          string: 'accent'
+          string: 'acento'
         }
       },
       {
@@ -86,7 +86,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Chocalho_Half_Accent.mp3',
         symbol: {
           src:'images/icons/x_medium.svg',
-          string: 'half accent'
+          string: 'meio acento'
         }
       },
       {
@@ -94,7 +94,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Chocalho_Ghost.mp3',
         symbol: {
           src:'images/icons/x_small.svg',
-          string: 'ghost'
+          string: 'nota fantasma'
         }
       }
     ],
@@ -111,7 +111,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Tamborim_Accent.mp3',
         symbol: {
           src:'images/icons/x_big.svg',
-          string: 'accent'
+          string: 'acento'
         }
       },
       {
@@ -119,7 +119,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Tamborim_Ghost.mp3',
         symbol: {
           src:'images/icons/x_small.svg',
-          string: 'ghost'
+          string: 'nota fantasma'
         }
       }
     ],
@@ -136,7 +136,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Repanique_Center.mp3',
         symbol: {
           src:'images/icons/x_big.svg',
-          string: 'center'
+          string: 'centro'
         }
       },
       {
@@ -144,7 +144,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Repanique_Edge.mp3',
         symbol: {
           src:'images/icons/x_small.svg',
-          string: 'edge'
+          string: 'borda'
         }
       },
       {
@@ -152,7 +152,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Repanique_Rimshot.mp3',
         symbol: {
           src:'images/icons/sun_rise_rays.svg',
-          string: 'rimshot'
+          string: 'batida no aro'
         }
       },
       {
@@ -160,7 +160,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Repanique_Rim.mp3',
         symbol: {
           src:'images/icons/rim.svg',
-          string: 'rim'
+          string: 'aro'
         }
       },
       {
@@ -168,7 +168,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Repanique_Buzz.mp3',
         symbol: {
           src:'images/icons/triple_slash.svg',
-          string: 'buzz'
+          string: 'rufado'
         }
       },
       {
@@ -176,7 +176,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Repanique_Hand.mp3',
         symbol: {
           src:'images/icons/o_big.svg',
-          string: 'hand'
+          string: 'mão'
         }
       },
       {
@@ -184,7 +184,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Repanique_Slap.mp3',
         symbol: {
           src:'images/icons/sun_rays.svg',
-          string: 'slap'
+          string: 'tapa'
         }
       }
     ],
@@ -193,7 +193,7 @@ export const bateriaInstruments:PackedInstrument[] = [
   {
     id: '4',
     displayOrder: 5,
-    displayName: 'Repinique (Whippy Sticks)',
+    displayName: 'Repinique (baquetas flexíveis)',
     icon: 'images/instrument-icons/rep with whippies.svg',
     packedNoteStyles: [
       {
@@ -201,7 +201,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Repanique_Whippy_Accent.mp3',
         symbol: {
           src:'images/icons/x_big.svg',
-          string: 'accent'
+          string: 'acento'
         }
       },
       {
@@ -209,7 +209,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Repanique_Whippy_Ghost.mp3',
         symbol: {
           src:'images/icons/x_small.svg',
-          string: 'ghost'
+          string: 'nota fantasma'
         }
       }
     ],
@@ -226,7 +226,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Caixa_Accent.mp3',
         symbol: {
           src:'images/icons/x_big.svg',
-          string: 'accent'
+          string: 'acento'
         }
       },
       {
@@ -234,7 +234,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Caixa_Ghost.mp3',
         symbol: {
           src:'images/icons/x_small.svg',
-          string: 'ghost'
+          string: 'nota fantasma'
         }
       },
       {
@@ -242,7 +242,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Caixa_Buzz.mp3',
         symbol: {
           src:'images/icons/triple_slash.svg',
-          string: 'buzz'
+          string: 'rufado'
         }
       },
       {
@@ -250,7 +250,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Caixa_Rimshot.mp3',
         symbol: {
           src:'images/icons/sun_rise_rays.svg',
-          string: 'rimshot'
+          string: 'batida no aro'
         }
       },
     ],
@@ -267,7 +267,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Timba_Open.mp3',
         symbol: {
           src:'images/icons/o_big.svg',
-          string: 'open'
+          string: 'aberto'
         }
       },
       {
@@ -275,7 +275,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Timba_Slap.mp3',
         symbol: {
           src:'images/icons/sun_rays.svg',
-          string: 'slap'
+          string: 'tapa'
         }
       },
       {
@@ -283,7 +283,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Timba_Bass.mp3',
         symbol: {
           src:'images/icons/o_big_closed.svg',
-          string: 'bass'
+          string: 'grave'
         }
       }
     ],
@@ -292,7 +292,7 @@ export const bateriaInstruments:PackedInstrument[] = [
   {
     id: '7',
     displayOrder: 8,
-    displayName: 'High Surdo',
+    displayName: 'Surdo de terceira',
     icon: 'images/instrument-icons/high surdo.svg',
     packedNoteStyles: [
       {
@@ -301,7 +301,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         muting: 'sameTrack',
         symbol: {
           src:'images/icons/o_big.svg',
-          string: 'accent'
+          string: 'acento'
         }
       },
       {
@@ -310,7 +310,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         muting: 'sameTrack',
         symbol: {
           src:'images/icons/o_big_closed.svg',
-          string: 'muted'
+          string: 'abafado'
         }
       },
       {
@@ -319,7 +319,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         muting: 'sameTrack',
         symbol: {
           src:'images/icons/sun_rise_rays.svg',
-          string: 'rimshot'
+          string: 'batida no aro'
         }
       },
       {
@@ -328,7 +328,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         muting: 'sameTrack',
         symbol: {
           src:'images/icons/sun_rays.svg',
-          string: 'slap'
+          string: 'tapa'
         }
       }
     ],
@@ -337,7 +337,7 @@ export const bateriaInstruments:PackedInstrument[] = [
   {
     id: '8',
     displayOrder: 9,
-    displayName: 'Mid Surdo',
+    displayName: 'Surdo de segunda',
     icon: 'images/instrument-icons/mid surdo.svg',
     packedNoteStyles: [
       {
@@ -346,7 +346,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         muting: ['sameTrack', {name:'otherInstrument', id:'9'}],
         symbol: {
           src:'images/icons/o_big.svg',
-          string: 'accent'
+          string: 'acento'
         }
       },
       {
@@ -355,7 +355,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         muting: 'sameTrack',
         symbol: {
           src:'images/icons/o_big_closed.svg',
-          string: 'muted'
+          string: 'abafado'
         }
       }
     ],
@@ -364,7 +364,7 @@ export const bateriaInstruments:PackedInstrument[] = [
   {
     id: '9',
     displayOrder: 10,
-    displayName: 'Low Surdo',
+    displayName: 'Surdo de primeira',
     icon: 'images/instrument-icons/low surdo.svg',
     packedNoteStyles: [
       {
@@ -373,7 +373,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         muting: ['sameTrack', {name:'otherInstrument', id:'8'}],
         symbol: {
           src:'images/icons/o_big.svg',
-          string: 'accent'
+          string: 'acento'
         }
       },
       {
@@ -382,7 +382,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         muting: 'sameTrack',
         symbol: {
           src:'images/icons/o_big_closed.svg',
-          string: 'muted'
+          string: 'abafado'
         }
       }
     ],
@@ -399,7 +399,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Apito_Curto.mp3',
         symbol: {
           src:'images/icons/sun_rays.svg',
-          string: 'short'
+          string: 'curto'
         }
       },
       {
@@ -407,7 +407,7 @@ export const bateriaInstruments:PackedInstrument[] = [
         file: 'Apito_Longo.mp3',
         symbol: {
           src:'images/icons/sun_rise_rays.svg',
-          string: 'long'
+          string: 'longo'
         }
       }
     ],

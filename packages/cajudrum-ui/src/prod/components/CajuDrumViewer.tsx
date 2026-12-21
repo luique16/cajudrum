@@ -18,7 +18,7 @@ export function CajuDrumViewer({cajuDrumPlayer, services}:{cajuDrumPlayer:CajuDr
       <ServicesContext.Provider value={services}>
         <ArrangementViewer arrangementPlayer={cajuDrumPlayer.arrangementPlayer}/>
         <div id="footer">
-          <button className="anchor-button" onClick={() => toggleOverlay('about', 'show')}>About</button>
+          <button className="anchor-button" onClick={() => toggleOverlay('about', 'show')}>Sobre</button>
         </div>
         <Overlay name="about">
           <About />

@@ -23,7 +23,7 @@ sharing via URL, the 33 bateria samples, and all tests.
 ## Default beat
 
 - The initial beat and "Start fresh" use the serialized arrangement in
-  `packages/cajudrum-webapp/src/demo-song.ts`: "Samba base" at 110 BPM. Its
+  `packages/cajudrum-webapp/src/demo-song.ts`: an untitled beat at 110 BPM. Its
   composition matches the shared-link `a2` value. Shared links and recoverable
   sessions retain precedence; this default is used only where the previous demo
   was used.

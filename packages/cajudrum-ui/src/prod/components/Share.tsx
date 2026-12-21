@@ -31,25 +31,25 @@ export function Share(): JSX.Element {
           <>
             { url ?
               (<>
-                <h2>Here's your beat:</h2>
+                <h2>Aqui está seu beat:</h2>
                 <div className="beat-url">
                   <p onClick={selectContent}>{url}</p>
                   <ShareOrCopyButton url={url}/>
                   </div>
               </>) :
               (<>
-                <h2>Ready to share this beat?</h2>
-                <button className="push-button shiny-link" onClick={showLink}>generate link!</button>
+                <h2>Pronto pra compartilhar este beat?</h2>
+                <button className="push-button shiny-link" onClick={showLink}>Gerar link!</button>
               </>)
             }
-            <p>Send it to your friends, or save it for yourself!</p>
+            <p>Manda pros amigos ou salva pra você!</p>
           </>
         </div>
         <button
           id="load-button"
           className="push-button"
           onClick={close}
-        >Back to my beat!</button>
+        >Voltar pro beat!</button>
       </div>
     </div>
   );
@@ -70,7 +70,7 @@ function ShareOrCopyButton({url}:{url:string}): JSX.Element {
 function NativeShareButton({url}:{url:string}): JSX.Element {
   const arrangement = useContext(ArrangementPlayerContext).arrangement;
   const arrangementTitle = useStateSubscription(arrangement, arrangement => arrangement.title);
-  const sharedTitle = arrangementTitle ? arrangementTitle + ' - Caju Drum' : 'Caju Drum - Samba Rhythms';
+  const sharedTitle = arrangementTitle ? arrangementTitle + ' - Caju Drum' : 'Caju Drum - Ritmos de Samba';
 
   return (
       <button
@@ -79,25 +79,25 @@ function NativeShareButton({url}:{url:string}): JSX.Element {
           url,
           title: sharedTitle
         })}
-      >share</button>
+      >Compartilhar</button>
     );
 }
 
 
 function CopyUrlButton({url}:{url:string}): JSX.Element {
-  const [copyText, setCopyText] = useState('copy');
+  const [copyText, setCopyText] = useState('Copiar');
 
   return (
       <button
         className="push-button"
         onClick={
           () => {
-            navigator.clipboard.writeText(url).catch(() => {
-              setCopyText("That didn't work :(");
-              setTimeout(() => setCopyText('copy'), 3000);
-            }).then(() => {
-              setCopyText('copied!');
-              setTimeout(() => setCopyText('copy'), 3000);
+            navigator.clipboard.writeText(url).then(() => {
+              setCopyText('Copiado!');
+              setTimeout(() => setCopyText('Copiar'), 3000);
+            }, () => {
+              setCopyText('Não deu certo :(');
+              setTimeout(() => setCopyText('Copiar'), 3000);
             })
           }
         }

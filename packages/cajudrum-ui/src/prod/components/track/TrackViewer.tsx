@@ -111,7 +111,7 @@ function repositionPolyrhythmViewer(polyrhythm:PolyrhythmView, polyrhythmViewer:
 function PendingTrackViewer(): JSX.Element {
   return (
     <div className="track-viewer pending-track">
-      <div className="track-meta">Loading...</div>
+      <div className="track-meta">Carregando...</div>
       <div className="pending-note-line" />
     </div>
   );

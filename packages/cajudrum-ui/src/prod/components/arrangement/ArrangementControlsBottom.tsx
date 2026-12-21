@@ -17,7 +17,7 @@ export function ArrangementControlsBottom(): JSX.Element {
       <button
         className="push-button"
         onClick={() => toggleOverlay('instrument_browser', 'show')}
-      >Add Instrument</button>
+      >Adicionar instrumento</button>
 
       <SmallSpacer />
       <ExpandingSpacer />
@@ -25,7 +25,7 @@ export function ArrangementControlsBottom(): JSX.Element {
       <button
         className="push-button"
         onClick={() => toggleOverlay('clear_tracks', 'show')}
-      >Clear all sounds</button>
+      >Limpar todos os sons</button>
 
       <Overlay name="clear_tracks">
         <div style={{
@@ -38,12 +38,12 @@ export function ArrangementControlsBottom(): JSX.Element {
           <button
             className="push-button"
             onClick={() => (edit({arrangement, command:'clear all tracks'}), toggleOverlay('clear_tracks', 'hide'))}
-          >Really, clear sounds</button>
+          >Limpar os sons mesmo</button>
           <SmallSpacer />
           <button
             className="push-button"
             onClick={() => toggleOverlay('clear_tracks', 'hide')}
-          >No, go back</button>
+          >Não, voltar</button>
         </div>
       </Overlay>
 
