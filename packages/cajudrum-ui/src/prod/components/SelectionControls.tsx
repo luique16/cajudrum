@@ -45,14 +45,14 @@ export function SelectionControls(): JSX.Element {
         <button
           className="push-button"
           onClick={() => (setAddingPolyrhythm(true), setTimeout(() => polyrhythmInputRef.current.focus(), 0))}
-        >add polyrhythm</button>
+        >Adicionar polirritmo</button>
 
         <SmallSpacer />
 
         <button
           className="push-button"
           onClick={() => (edit({arrangement, clearSelection:selectionManager.selections}), selectionManager.deselectAll())}
-        >Clear sounds</button>
+        >Limpar sons</button>
 
         <ExpandingSpacer />
         <SmallSpacer />
@@ -60,11 +60,11 @@ export function SelectionControls(): JSX.Element {
         <button
           className="push-button"
           onClick={() => selectionManager.deselectAll()}
-        >Cancel</button>
+        >Cancelar</button>
       </div>
       <div style={{alignItems:'center', height:'100%', display: addingPolyrhythm ? 'flex' : 'none'}}>
         <div className="time-control">
-          New number of notes: <input
+          Novo número de notas: <input
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
@@ -79,7 +79,7 @@ export function SelectionControls(): JSX.Element {
         <button
           className="push-button"
           onClick={() => createPolyrhythm(polyrhythmInputRef.current?.value, selectionManager, arrangement, edit)}
-        >go!</button>
+        >Criar!</button>
 
         <ExpandingSpacer />
         <SmallSpacer />
@@ -87,7 +87,7 @@ export function SelectionControls(): JSX.Element {
         <button
           className="push-button"
           onClick={() => (setAddingPolyrhythm(false), polyrhythmInputRef.current.value = '')}
-        >Cancel</button>
+        >Cancelar</button>
       </div>
     </div>
   );

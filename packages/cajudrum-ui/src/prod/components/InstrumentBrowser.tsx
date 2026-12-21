@@ -11,7 +11,7 @@ export function InstrumentBrowser({close}:{close:() => void}): JSX.Element {
         {getLibrary().instrumentMetas.map(meta => <InstrumentChooser key={meta.id} instrumentMeta={meta} close={close}/>)}
         <br />
         <br />
-        <button className="push-button" onClick={close}>Back</button>
+        <button className="push-button" onClick={close}>Voltar</button>
       </div>
     </div>
   );

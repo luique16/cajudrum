@@ -12,16 +12,16 @@ export function TrackControls(
     <div className="track-controls">
       <button className="push-button gray"
         onClick={() => edit({arrangement, removeTrack:track})}
-      >Remove</button>
+      >Remover</button>
       <button className="push-button gray"
         onClick={() => {
           edit({track, command:'clear'})
           toggleOverlay(overlayName, 'hide');
         }}
-      >Clear</button>
+      >Limpar</button>
       <button className="push-button gray"
         onClick={() => toggleOverlay(overlayName, 'hide')}
-      >Cancel</button>
+      >Cancelar</button>
     </div>
   );
 }

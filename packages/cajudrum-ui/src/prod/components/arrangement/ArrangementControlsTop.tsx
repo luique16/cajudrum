@@ -50,11 +50,11 @@ export function ArrangementControlsTop(): JSX.Element {
         {
           playing ? (
             <button className="playback-control push-button" onClick={() => eventEngine.stop()}>
-              <img src="images/icons/pause.svg" alt="stop" />
+              <img src="images/icons/pause.svg" alt="parar" />
             </button>
           ) : (
             <button className="playback-control push-button" onClick={() => eventEngine.play()}>
-              <img src="images/icons/play.svg" alt="play" />
+              <img src="images/icons/play.svg" alt="tocar" />
             </button>
           )
         }

@@ -48,7 +48,7 @@ export function TimeControls({arrangement}:{arrangement:ArrangementView}): JSX.E
           <option>6/8</option>
           <option>5/4</option>
           <option>7/8</option>
-        </select> time
+        </select> compasso
       </div>
       <div className="time-control">
         <NumberInput
@@ -62,7 +62,7 @@ export function TimeControls({arrangement}:{arrangement:ArrangementView}): JSX.E
           getValue={() => String(timeParams.length)}
           setValue={(newValue:string) => edit({timeParams, length:Number(newValue)})}
           subscribable={timeParams}
-        /> {pluralBars ? 'bars' : 'bar'}
+        /> {pluralBars ? 'compassos' : 'compasso'}
       </div>
     </div>
   );

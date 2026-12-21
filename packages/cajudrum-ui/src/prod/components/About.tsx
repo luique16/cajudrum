@@ -15,21 +15,21 @@ export function About(): JSX.Element {
       <div id="about" className="welcome">
         <img src="images/caju.svg" style={{height:"80pt"}}/>
         <h1>Bem-vindo ao Cajudrum!</h1>
-        <p>On your lap or in your pocket, an easy way to compose and share samba grooves</p>
-        <p>Send feedback and rhythms to <a target="_blank" href="https://github.com/luique16/cajudrum" rel="noreferrer">Caju Drum on GitHub</a>!</p>
+        <p>No seu colo ou no bolso, uma forma fácil de criar e compartilhar ritmos de samba.</p>
+        <p>Mande sugestões e ritmos para o <a target="_blank" href="https://github.com/luique16/cajudrum" rel="noreferrer">Caju Drum no GitHub</a>!</p>
         <p>
-          <a target="_blank" href="https://jamofalltrades.com" rel="noreferrer">Check out the author</a>
+          <a target="_blank" href="https://jamofalltrades.com" rel="noreferrer">Conheça o autor</a>
           <br/>
-          <a target="_blank" href="https://github.com/luique16/cajudrum" rel="noreferrer">Check out the Caju Drum code</a>
+          <a target="_blank" href="https://github.com/luique16/cajudrum" rel="noreferrer">Veja o código do Caju Drum</a>
           <br/>
-          <a target="_blank" href="https://github.com/mooseling/BananaDrum" rel="noreferrer">Based on BananaDrum by James Stevenson (MIT License)</a> — © 2022 James Stevenson
+          <a target="_blank" href="https://github.com/mooseling/BananaDrum" rel="noreferrer">Baseado no BananaDrum, de James Stevenson (Licença MIT)</a> — © 2022 James Stevenson
         </p>
         <div className={errorButtonVisibilityClass}>
           <button
             id="report-error"
             className='push-button'
             onClick={() => setErrorReportIsVisibile(true)}
-          >There were errors! Click to view error report.</button>
+          >Houve erros! Toque para ver o relatório de erros.</button>
           <br/><br/>
           <div className={`display-linebreak ${errorReportIsVisibile ? '' : 'hidden'}`}>
             <p>{errorLog.getMessage()}</p>
@@ -43,7 +43,7 @@ export function About(): JSX.Element {
             toggleOverlay('about', 'hide');
             setErrorReportIsVisibile(false);
           }}
-        >Back to my beat!</button>
+        >Voltar pro beat!</button>
       </div>
     </div>
   );

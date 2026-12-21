@@ -15,7 +15,7 @@ export function TrackMeta({track, toggleControls}
       <img src={iconPath}></img>
       <div className="buttons-wrapper">
         <button className="options-button push-button small gray" onClick={toggleControls}>
-          <img src="images/icons/wrench.svg" alt="options"/>
+          <img src="images/icons/wrench.svg" alt="opções"/>
         </button>
         <SoloMuteButtons />
       </div>

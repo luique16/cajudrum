@@ -1,7 +1,7 @@
 (function() {
   const cajuDrumVersion = '1.8.3';
 
-  let errorLog = "Sorry to hear you had problems running Caju Drum! Please copy this whole page and send it to the Cajudrum repo: https://github.com/luique16/cajudrum\n(Based on BananaDrum by James Stevenson (MIT License) — © 2022 James Stevenson.)\n\n\n";
+  let errorLog = "Que pena que você teve problemas ao usar o Caju Drum! Copie esta página inteira e envie para o repositório do Cajudrum: https://github.com/luique16/cajudrum\n(Baseado no BananaDrum, de James Stevenson (Licença MIT) — © 2022 James Stevenson.)\n\n\n";
   window.onerror =  function(message, url, lineNumber, columnNumber, error) {
     reportTopLevelError(message, url, lineNumber, columnNumber, error);
   };
@@ -28,7 +28,7 @@
 
   function addErrorReportToLog(message, url, lineNumber, columnNumber, error) {
     let errorReport = '================================================\n';
-    errorReport += 'Caught an exception at the top:\n';
+    errorReport += 'Exceção capturada na inicialização:\n';
     errorReport += message + '\n';
     errorReport += url + ':' + lineNumber + '.' + columnNumber + '\n';
     if (error) {
@@ -38,7 +38,7 @@
         errorReport += '\n' + error.stack + '\n';
     }
     errorReport += '\n';
-    errorReport += 'UserAgent:\n';
+    errorReport += 'Navegador:\n';
     errorReport += navigator.userAgent;
     errorReport += '\n\n';
 
@@ -52,10 +52,10 @@
       return;
 
     const blurb = document.createElement('p');
-    blurb.innerText = "Something went wrong and Caju Drum won't work. Please send me an error report, so I can make Caju Drum work on your device.";
+    blurb.innerText = "Algo deu errado e o Caju Drum não vai funcionar. Envie um relatório de erros para eu fazer o Caju Drum funcionar no seu aparelho.";
 
     const button = document.createElement('button');
-    button.innerText = 'Generate error report';
+    button.innerText = 'Gerar relatório de erros';
     button.addEventListener('click', function() {
       document.body.innerText = errorLog;
     });
@@ -71,7 +71,7 @@
   function displayNoAudioContextMessage() {
     const elementToReplace = document.getElementById('load-button-wrapper');
     if (elementToReplace) {
-      elementToReplace.innerHTML = "<p>Really sorry but Caju Drum won't run on this browser.</p><p>Caju Drum requires a browser feature called AudioContext, but Caju Drum didn't find it. Try to update your browser, or, if that doesn't help, <a href=https://github.com/luique16/cajudrum>get in touch on GitHub</a>. Maybe I need to fix something!</p>";
+      elementToReplace.innerHTML = "<p>Foi mal, mas o Caju Drum não funciona neste navegador.</p><p>O Caju Drum precisa de um recurso do navegador chamado AudioContext, mas não encontrou esse recurso. Tente atualizar o navegador ou, se não resolver, <a href=https://github.com/luique16/cajudrum>fale com a gente no GitHub</a>. Talvez eu precise corrigir alguma coisa!</p>";
     }
   }
 
@@ -79,7 +79,7 @@
   function displayAudioPermissionsRequiredMessage() {
     const elementToReplace = document.getElementById('load-button-wrapper');
     if (elementToReplace) {
-      elementToReplace.innerHTML = "<p>On iOS, Caju Drum needs your permission to play sound, but it may appear to be asking to use the microphone. You'll have to reload the page and grant that permission. Sorry it's a bit weird!</p>";
+      elementToReplace.innerHTML = "<p>No iOS, o Caju Drum precisa da sua permissão para tocar sons, mas pode parecer que está pedindo acesso ao microfone. Recarregue a página e conceda a permissão. Foi mal pela confusão!</p>";
     }
   }
 

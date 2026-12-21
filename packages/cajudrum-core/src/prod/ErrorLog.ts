@@ -16,11 +16,27 @@ export const errorLog:ErrorLog = {
   },
   getMessage() {
     if (!logEntries.length)
-      return "No errors to report. I'm not sure how you found this message!";
+      return "Não há erros para relatar. Não sei como você encontrou esta mensagem!";
+
+    const labels:Record<string, string> = {
+      type: 'tipo',
+      message: 'mensagem',
+      at: 'local',
+      error: 'erro',
+      errorName: 'nomeDoErro',
+      errorMessage: 'mensagemDoErro',
+      stack: 'pilha',
+      reason: 'motivo'
+    };
 
     return errorReportPreamble + JSON.stringify({
-      userAgent: navigator.userAgent,
-      errors: logEntries
+      navegador: navigator.userAgent,
+      erros: logEntries.map(entry => Object.fromEntries(
+        Object.entries(entry).map(([key, value]) => [
+          labels[key] || key,
+          key === 'type' ? (value === 'Error' ? 'Erro' : 'Rejeição não tratada') : value
+        ])
+      ))
     });
   },
   subscribe: publisher.subscribe,
@@ -70,7 +86,7 @@ function addToLog(logEntry:LogEntry) {
 }
 
 
-const errorReportPreamble = "Sorry to hear you had problems running Caju Drum! Please copy this error report and open an issue at https://github.com/luique16/cajudrum/issues\n\nError Report:\n";
+const errorReportPreamble = "Que pena que você teve problemas ao usar o Caju Drum! Copie este relatório de erros e abra uma issue em https://github.com/luique16/cajudrum/issues\n\nRelatório de erros:\n";
 
 
 interface ErrorLog extends Subscribable {

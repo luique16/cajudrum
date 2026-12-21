@@ -20,25 +20,25 @@ import { demoArrangement } from './demo-song';
   const sharedArrangement = getSharedArrangement();
   if (sharedArrangement) {
     // We don't need to reset the tab-ID, we are expecting this to be a new tab
-    loadButtonWrapper.innerHTML = "<p>Ready to load this beat?</p>"
+    loadButtonWrapper.innerHTML = "<p>Pronto pra abrir este beat?</p>"
 
     showBeatTitle(loadButtonWrapper, sharedArrangement.title);
 
-    const loadButton = createButton('Yes!');
+    const loadButton = createButton('Sim!');
     loadButton.addEventListener('click', () => load(loadButtonWrapper, sharedArrangement));
     loadButtonWrapper.append(loadButton);
   } else {
     const sessionSnapshot = getSessionSnapshot();
     if (sessionSnapshot) {
-      loadButtonWrapper.innerHTML = "<p>You've got a beat here. Pick up where you left off?</p>"
+      loadButtonWrapper.innerHTML = "<p>Tem um beat salvo aqui. Quer continuar de onde parou?</p>"
 
       showBeatTitle(loadButtonWrapper, sessionSnapshot.title);
 
-      const loadSnapshotButton = createButton('Continue beat');
+      const loadSnapshotButton = createButton('Continuar beat');
       loadSnapshotButton.addEventListener('click', () => load(loadButtonWrapper, sessionSnapshot));
       loadButtonWrapper.append(loadSnapshotButton);
 
-      const loadDemoButton = createButton('Start fresh');
+      const loadDemoButton = createButton('Começar do zero');
       loadDemoButton.addEventListener('click', () => {
         resetSessionVariables();
         load(loadButtonWrapper, demoArrangement);
@@ -46,8 +46,8 @@ import { demoArrangement } from './demo-song';
       loadDemoButton.style.marginLeft = '8pt'
       loadButtonWrapper.append(loadDemoButton);
     } else {
-      loadButtonWrapper.innerHTML = "<p>Ready to make some beats?</p>"
-      const loadButton = createButton('Yes!');
+      loadButtonWrapper.innerHTML = "<p>Pronto pra criar uns beats?</p>"
+      const loadButton = createButton('Sim!');
       loadButton.addEventListener('click', () => load(loadButtonWrapper, demoArrangement));
       loadButtonWrapper.append(loadButton);
     }
@@ -60,7 +60,7 @@ import { demoArrangement } from './demo-song';
 function createLoadingMessage() {
   const loadingMessage = document.createElement('div');
   loadingMessage.id = 'loading-message';
-  loadingMessage.innerText = 'Loading...';
+  loadingMessage.innerText = 'Carregando...';
   return loadingMessage;
 }
 
