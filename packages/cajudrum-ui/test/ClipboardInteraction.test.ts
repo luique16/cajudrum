@@ -222,7 +222,7 @@ describe('clipboard interaction', () => {
     expect(selectionManager.handlePasteTargetClick(track.notes[8], true)).toBe(true);
   });
 
-  it('keeps a whole polyrhythm selected when a multitrack drag touches its edge', async () => {
+  it('uses cell centers to select polyrhythm subdivisions in a multitrack drag', async () => {
     vi.stubGlobal('window', {addEventListener:vi.fn()});
     const {createArrangement} = await import('../../cajudrum-core/src/prod/Arrangement.js');
     const {createTimeParams} = await import('../../cajudrum-core/src/prod/TimeParams.js');
@@ -235,11 +235,12 @@ describe('clipboard interaction', () => {
     };
     const track0 = arrangement.addTrack(instrument);
     const track1 = arrangement.addTrack({...instrument, id:'test-2', displayOrder:1});
-    track1.addPolyrhythm(track1.notes[0], track1.notes[2], 3);
+    track1.addPolyrhythm(track1.notes[1], track1.notes[3], 3);
 
     const boxes = new Map<string, {left:number, right:number, width:number}>();
     boxes.set(`note-${track0.notes[0].id}`, {left:100, right:200, width:100});
-    boxes.set(`note-${track1.notes[3].id}`, {left:500, right:600, width:100});
+    boxes.set(`note-${track1.notes[0].id}`, {left:0, right:100, width:100});
+    boxes.set(`note-${track1.notes[4].id}`, {left:500, right:600, width:100});
     boxes.set(`note-${track1.polyrhythms[0].notes[0].id}`, {left:90, right:104, width:14});
     boxes.set(`note-${track1.polyrhythms[0].notes[1].id}`, {left:104, right:150, width:46});
     boxes.set(`note-${track1.polyrhythms[0].notes[2].id}`, {left:150, right:200, width:50});
@@ -251,13 +252,64 @@ describe('clipboard interaction', () => {
 
     const selectionManager = createSelectionManager();
     selectionManager.handleClick(track0.notes[0]);
-    selectionManager.handleClick(track1.notes[3]);
+    selectionManager.handleClick(track1.notes[4]);
     const copied = copySelection(selectionManager.selections, selectionManager.getAnchor());
 
+    expect(selectionManager.isSelected(track1.notes[0])).toBe(false);
+    expect(selectionManager.isSelected(track1.polyrhythms[0].notes[0])).toBe(false);
+    expect(selectionManager.isSelected(track1.polyrhythms[0].notes[1])).toBe(true);
+    expect(selectionManager.isSelected(track1.polyrhythms[0].notes[2])).toBe(true);
     expect(copied?.blocks.find(block => block.trackOffset === 1)?.cells?.map(cell => cell.kind))
+      .toEqual(['note', 'note', 'note']);
+
+    boxes.set(`note-${track0.notes[0].id}`, {left:80, right:220, width:140});
+    const fullSelectionManager = createSelectionManager();
+    fullSelectionManager.handleClick(track0.notes[0]);
+    fullSelectionManager.handleClick(track1.notes[4]);
+    const fullCopied = copySelection(fullSelectionManager.selections, fullSelectionManager.getAnchor());
+
+    expect(track1.polyrhythms[0].notes.every(note => fullSelectionManager.isSelected(note))).toBe(true);
+    expect(fullCopied?.blocks.find(block => block.trackOffset === 1)?.cells?.map(cell => cell.kind))
       .toEqual(['polyrhythm', 'note']);
-    for (const note of track1.polyrhythms[0].notes)
-      expect(selectionManager.isSelected(note)).toBe(true);
+  });
+
+  it('selects the same multitrack rectangle in either drag direction', async () => {
+    vi.stubGlobal('window', {addEventListener:vi.fn()});
+    const {createArrangement} = await import('../../cajudrum-core/src/prod/Arrangement.js');
+    const {createTimeParams} = await import('../../cajudrum-core/src/prod/TimeParams.js');
+    const {createSelectionManager} = await import('../src/prod/SelectionManager.js');
+    const arrangement = createArrangement(createTimeParams('4/4', 120, 1, '1/4', 16));
+    const instrument = {
+      id:'drag-direction-test', displayOrder:0, displayName:'drag-direction-test', icon:'', colourGroup:'blue',
+      noteStyles:{}, loaded:true, subscribe() {}, unsubscribe() {}
+    } as Instrument;
+    const track0 = arrangement.addTrack(instrument);
+    const track1 = arrangement.addTrack({...instrument, id:'drag-direction-test-2', displayOrder:1});
+    const boxes = new Map<string, {left:number, right:number, width:number}>();
+    for (const track of [track0, track1]) {
+      boxes.set(`note-${track.notes[0].id}`, {left:100, right:200, width:100});
+      boxes.set(`note-${track.notes[1].id}`, {left:200, right:300, width:100});
+      boxes.set(`note-${track.notes[2].id}`, {left:300, right:400, width:100});
+    }
+    vi.stubGlobal('document', {
+      getElementById: (id:string) => ({
+        getBoundingClientRect: () => boxes.get(id) ?? {left:1000, right:1050, width:50}
+      })
+    });
+
+    const drags = [
+      [track0.notes[0], track1.notes[2]],
+      [track1.notes[2], track0.notes[0]],
+      [track0.notes[2], track1.notes[0]],
+      [track1.notes[0], track0.notes[2]]
+    ];
+    for (const [start, end] of drags) {
+      const selectionManager = createSelectionManager();
+      selectionManager.handleMouseDown(start);
+      selectionManager.handleDragSelect(end);
+      expect(new Set([...selectionManager.selections.values()].flatMap(selection => [...selection.selectedNotes])))
+        .toEqual(new Set([track0.notes[0], track0.notes[1], track0.notes[2], track1.notes[0], track1.notes[1], track1.notes[2]]));
+    }
   });
 
   it('recognizes Ctrl+Shift and CapsLock clipboard shortcuts', async () => {

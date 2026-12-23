@@ -177,19 +177,19 @@ export function createSelectionManager(): SelectionManager {
         if (knownNote) {
           const leftEdgeTest = knownNoteIsOnLeftEdge
             ? (note:NoteView) => note === knownNote
-            : getOverlappingNotesTest(leftBound, rightBound);
+            : getNoteCenterInBoundsTest(leftBound, rightBound);
           deselectUntilMatch(trackSelection, noteIterator, leftEdgeTest);
 
           if (knownNoteIsOnRightEdge) {
             if (!knownNoteIsOnLeftEdge) // If it's both edges, it's already been added
               selectUntilMatch(trackSelection, noteIterator, note => note === knownNote);
           } else {
-            selectUntilNoMoreMatches(trackSelection, noteIterator, getOverlappingNotesTest(leftBound, rightBound));
+            selectUntilNoMoreMatches(trackSelection, noteIterator, getNoteCenterInBoundsTest(leftBound, rightBound));
           }
 
           deselectUntilNoMoreSelected(trackSelection, noteIterator);
         } else {
-          const inclusionTest = getOverlappingNotesTest(leftBound, rightBound);
+          const inclusionTest = getNoteCenterInBoundsTest(leftBound, rightBound);
 
           deselectUntilMatch(trackSelection, noteIterator, inclusionTest);
           selectUntilNoMoreMatches(trackSelection, noteIterator, inclusionTest);
@@ -272,11 +272,12 @@ function createTrackSelection(note?:NoteView): TrackSelection {
 }
 
 
-function getOverlappingNotesTest(leftBound:number, rightBound:number): ((note:NoteView) => boolean) {
+function getNoteCenterInBoundsTest(leftBound:number, rightBound:number): ((note:NoteView) => boolean) {
   return (note:NoteView) => {
     const testElement = document.getElementById('note-' + note.id);
     const {left, right} = testElement.getBoundingClientRect();
-    return right > leftBound && left < rightBound;
+    const center = (left + right) / 2;
+    return center >= leftBound && center <= rightBound;
   }
 }
 

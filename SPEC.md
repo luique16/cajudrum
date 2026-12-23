@@ -116,7 +116,9 @@ Select notes as usual (click / drag), then:
 - The block is copied per track, keeping each note's style (rests included)
   and the offsets between tracks: a block copied from two tracks pastes
   onto two tracks, in the same relative positions. Multi-track drag
-  selection includes visible notes that overlap either selection edge.
+  selection includes visible notes whose centers lie within the horizontal
+  bounds of the dragged rectangle; notes that only cross a bound with their
+  edges are excluded.
 - Paste is clipped at the end (and start) of a track: it never extends a
   track and never breaks anything. A polyrhythm cell that does not fit
   entirely at the destination is skipped whole (never created partially).
