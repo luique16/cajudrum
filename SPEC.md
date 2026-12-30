@@ -195,13 +195,19 @@ feature, in his language; the rest of the UI stays upstream English.
 
 - **Storage:** one versioned localStorage key, `cajudrum.saves.v1`,
   holding `{version: 1, saves: [{id, name, createdAt, updatedAt,
-  snapshot}]}` where `snapshot` is the usual `ArrangementSnapshot`.
+  snapshot, snapshotTrackIds, snapshotPolyrhythmIds}]}`. New snapshots
+  store the same versioned composition string used by share links;
+  internal track and polyrhythm ids are retained separately. Existing
+  saves and imported backups with raw `ArrangementSnapshot` values
+  remain readable and are written in the shared format on the next save.
   The currently open save's id is remembered under
   `cajudrum.saves.activeId.v1`. Saves live only in that browser:
   clearing site data deletes them, and the Share button remains the
   way to send a beat to someone. Export/import of a JSON backup
-  (`cajudrum-meus-beats.json`) is in the panel footer; importing merges
-  and never overwrites existing saves (colliding ids get fresh ones).
+  (`cajudrum-meus-beats.json`) is in the panel footer; exports use the
+  shared composition format, while imports also accept older raw
+  snapshots. Importing merges and never overwrites existing saves
+  (colliding ids get fresh ones).
 - **Data layer:** `packages/cajudrum-core/src/prod/BeatSaves.ts`
   (`createBeatSavesStore`, exported from core `index.ts`), with
   injectable storage for tests. Defensive by design: corrupted JSON or
@@ -215,6 +221,8 @@ feature, in his language; the rest of the UI stays upstream English.
   `cajuDrum.edit()` and lands on the undo stack — Ctrl+Z after
   loading brings the previous beat back (notes, tracks, polyrhythms,
   tempo; title is the exception, undo/redo ignore title by design).
+  A same-id track with a different instrument is replaced rather than
+  reusing the wrong instrument.
   Loading the beat that is already open adds no undo entry. Session
   autosave and the tab title follow via `topics.currentState` as usual.
 - **UI:** "Meus beats" button next to Share in the top controls opens
@@ -273,14 +281,16 @@ feature, in his language; the rest of the UI stays upstream English.
   typing space does not play/pause), with a PT-BR input placeholder
   ("Nome do beat...").
 - **Tests:** `packages/cajudrum-core/src/test/unit/BeatSaves.test.ts`
-  (16 tests, in-memory storage): save/list ordering, clone isolation,
+  (21 tests, in-memory storage): save/list ordering, clone isolation,
   overwrite keeps id/createdAt, overwrite with a new name renames the
   save with `snapshot.title` in step, `resolveOverwriteName` (current
   title wins, blank keeps the old name), rename, duplicate naming, delete,
   corrupted JSON, broken entries skipped, quota-full keeps existing
   saves, invalid snapshot rejected, export/import merge, no-storage,
-  and load-is-undoable (undo/redo around a load with a polyrhythm,
-  no-op load adds no undo entry). `npm test` and `npm run build` pass,
+  shared-format save/share round-trip with many repique and caixa
+  articulations, old snapshot and backup compatibility, instrument-safe
+  same-id load, and load-is-undoable (undo/redo around a load with a
+  polyrhythm, no-op load adds no undo entry). `npm test` and `npm run build` pass,
   ESLint clean on the changed files, no new typecheck errors (the 3
   pre-existing webapp ones are unchanged).
 

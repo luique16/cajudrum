@@ -1,4 +1,6 @@
-import type { ArrangementSnapshot } from './types/snapshots.js';
+import type { ArrangementSnapshot, SerialisedArrangement } from './types/snapshots.js';
+import { deserialiseArrangement } from './serialisation/deserialisers.js';
+import { serialiseArrangementSnapshot } from './serialisation/serialisers.js';
 
 
 // A named library of beats kept in the browser (localStorage), separate
@@ -6,7 +8,10 @@ import type { ArrangementSnapshot } from './types/snapshots.js';
 // Everything lives under one versioned key so the schema can evolve:
 //
 //   cajudrum.saves.v1 -> {version: 1, saves: [{id, name, createdAt,
-//                                               updatedAt, snapshot}]}
+//                         updatedAt, snapshot, snapshotTrackIds,
+//                         snapshotPolyrhythmIds}]}
+// The snapshot uses the share-link composition format; ID arrays retain
+// editor-only identities. Raw ArrangementSnapshots remain readable.
 //
 // The store is deliberately defensive: corrupted JSON, an unexpected
 // shape or individually broken saves read back as "no saves" (or just
@@ -23,6 +28,13 @@ const MAX_NAME_LENGTH = 80;
 const MAX_TRACKS = 128;
 const MAX_NOTES_PER_TRACK = 100_000;
 const MAX_POLYRHYTHMS_PER_TRACK = 10_000;
+const MAX_SERIALISED_LENGTH = 2_000_000;
+
+interface StoredBeatSave extends Omit<BeatSave, 'snapshot'> {
+  snapshot: SerialisedArrangement
+  snapshotTrackIds: number[]
+  snapshotPolyrhythmIds: number[][]
+}
 
 
 export interface BeatSave {
@@ -173,7 +185,7 @@ export function createBeatSavesStore(
   }
 
   function exportJson(): string {
-    return JSON.stringify({version: SCHEMA_VERSION, saves: list()}, null, 2);
+    return JSON.stringify({version: SCHEMA_VERSION, saves: list().map(encodeSave)}, null, 2);
   }
 
   function importJson(json:string): BeatSavesResult<{imported:number, skipped:number}> {
@@ -248,11 +260,15 @@ export function createBeatSavesStore(
     if (!resolvedStorage)
       return {ok: false, error: 'storage-unavailable'};
 
+    let serialisedSaves: string;
     try {
-      resolvedStorage.setItem(
-        BEAT_SAVES_STORAGE_KEY,
-        JSON.stringify({version: SCHEMA_VERSION, saves})
-      );
+      serialisedSaves = JSON.stringify({version: SCHEMA_VERSION, saves: saves.map(encodeSave)});
+    } catch {
+      return {ok: false, error: 'invalid-snapshot'};
+    }
+
+    try {
+      resolvedStorage.setItem(BEAT_SAVES_STORAGE_KEY, serialisedSaves);
     } catch {
       // Quota full (or storage revoked mid-session). The previous value
       // is still in storage, so existing saves survive; the UI tells
@@ -344,7 +360,9 @@ function sanitiseSave(candidate:unknown): BeatSave | null {
     return null;
   if (typeof candidate.id !== 'string' || candidate.id.length === 0)
     return null;
-  if (!isValidArrangementSnapshot(candidate.snapshot))
+
+  const snapshot = decodeSnapshot(candidate.snapshot, candidate.snapshotTrackIds, candidate.snapshotPolyrhythmIds);
+  if (!snapshot)
     return null;
 
   const createdAt = isFiniteNumber(candidate.createdAt) ? candidate.createdAt : 0;
@@ -354,8 +372,69 @@ function sanitiseSave(candidate:unknown): BeatSave | null {
     name: cleanName(typeof candidate.name === 'string' ? candidate.name : ''),
     createdAt,
     updatedAt,
-    snapshot: cloneSnapshot(candidate.snapshot)
+    snapshot
   };
+}
+
+
+function encodeSave(save:BeatSave): StoredBeatSave {
+  return {
+    ...save,
+    snapshot: serialiseArrangementSnapshot(save.snapshot),
+    snapshotTrackIds: save.snapshot.tracks.map(track => track.id),
+    snapshotPolyrhythmIds: save.snapshot.tracks.map(track =>
+      track.polyrhythms.map(polyrhythm => polyrhythm.id)
+    )
+  };
+}
+
+
+function decodeSnapshot(
+  value:unknown,
+  trackIds:unknown,
+  polyrhythmIds:unknown
+): ArrangementSnapshot | null {
+  if (isValidArrangementSnapshot(value))
+    return cloneSnapshot(value);
+  if (!isSerialisedArrangement(value))
+    return null;
+
+  let snapshot: ArrangementSnapshot;
+  try {
+    snapshot = deserialiseArrangement(value);
+  } catch {
+    return null;
+  }
+  if (!isValidArrangementSnapshot(snapshot))
+    return null;
+
+  if (Array.isArray(trackIds) && trackIds.length === snapshot.tracks.length
+      && trackIds.every(isFiniteNumber)) {
+    snapshot.tracks.forEach((track, trackIndex) => {
+      track.id = trackIds[trackIndex];
+    });
+  }
+  if (Array.isArray(polyrhythmIds) && polyrhythmIds.length === snapshot.tracks.length) {
+    snapshot.tracks.forEach((track, trackIndex) => {
+      const ids = polyrhythmIds[trackIndex];
+      if (Array.isArray(ids) && ids.length === track.polyrhythms.length
+          && ids.every(isFiniteNumber)) {
+        track.polyrhythms.forEach((polyrhythm, polyrhythmIndex) => {
+          polyrhythm.id = ids[polyrhythmIndex];
+        });
+      }
+    });
+  }
+  return snapshot;
+}
+
+
+function isSerialisedArrangement(value:unknown): value is SerialisedArrangement {
+  return isRecord(value)
+    && typeof value.title === 'string'
+    && typeof value.composition === 'string'
+    && value.composition.length <= MAX_SERIALISED_LENGTH
+    && (value.version === 1 || value.version === 2);
 }
 
 

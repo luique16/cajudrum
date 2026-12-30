@@ -42,6 +42,11 @@ export function applyArrangementSnapshot(arrangement:Arrangement, arrangementSna
   arrangementSnapshot.tracks.forEach(trackSnapshot => {
     let track = arrangement.tracks.find(track => track.id === trackSnapshot.id);
 
+    if (track && track.instrument.id !== trackSnapshot.instrumentId) {
+      arrangement.removeTrack(track);
+      track = undefined;
+    }
+
     if (!track)
       track = arrangement.addTrack(library.getInstrument(trackSnapshot.instrumentId), trackSnapshot.id);
 

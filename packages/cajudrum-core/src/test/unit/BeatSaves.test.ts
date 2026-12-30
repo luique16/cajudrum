@@ -13,6 +13,8 @@ import {
 } from '../../prod/BeatSaves.js';
 import { createCajuDrum } from '../../prod/CajuDrum.js';
 import { getLibrary } from '../../prod/Library.js';
+import { deserialiseArrangement } from '../../prod/serialisation/deserialisers.js';
+import { getSerialisedArrangementFromParams, getShareLink } from '../../prod/serialisation/url.js';
 import type { ArrangementSnapshot } from '../../prod/types/snapshots.js';
 
 
@@ -47,10 +49,88 @@ function makeSnapshot(title:string, tempo = 120, firstNote = '1'): ArrangementSn
     timeParams: {timeSignature: '4/4', tempo, length: 1, pulse: '1/4', stepResolution: 16},
     tracks: [{
       id: 1,
-      instrumentId: 'test-inst',
+      instrumentId: 't',
       notes: [firstNote, '0', '2', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
       polyrhythms: []
     }]
+  };
+}
+
+
+function packedTestInstrument(id:string, styleCount:number, displayOrder:number) {
+  return {
+    id,
+    displayOrder,
+    displayName: id,
+    icon: '',
+    colourGroup: 'blue',
+    packedNoteStyles: Array.from({length: styleCount}, (_, index) => ({
+      id: String(index + 1),
+      file: `style-${index + 1}.mp3`,
+      symbol: {string: String(index + 1)}
+    }))
+  };
+}
+
+
+getLibrary().load([
+  packedTestInstrument('t', 2, 0),
+  packedTestInstrument('a', 2, 1),
+  packedTestInstrument('b', 2, 2),
+  packedTestInstrument('d', 2, 3),
+  packedTestInstrument('r', 7, 4),
+  packedTestInstrument('c', 4, 5),
+  packedTestInstrument('h', 2, 6),
+  packedTestInstrument('m', 2, 7),
+  packedTestInstrument('l', 2, 8)
+]);
+
+
+function makeHitPattern(count:number, hits:number, styleCount:number): string[] {
+  const notes = Array.from({length: count}, () => '0');
+  for (let hit = 0; hit < hits; hit++)
+    notes[Math.floor(hit * count / hits)] = String(hit % styleCount + 1);
+  return notes;
+}
+
+
+function makeAcceptanceSnapshot(): ArrangementSnapshot {
+  const timeParams = {
+    timeSignature: '4/4',
+    tempo: 130,
+    length: 5,
+    pulse: '1/4',
+    stepResolution: 16
+  };
+  return {
+    title: 'Teste de repique e caixa',
+    timeParams,
+    tracks: [
+      {id: 101, instrumentId: 'a', notes: makeHitPattern(80, 12, 2), polyrhythms: []},
+      {id: 102, instrumentId: 'b', notes: makeHitPattern(80, 16, 2), polyrhythms: []},
+      {id: 103, instrumentId: 'd', notes: makeHitPattern(80, 16, 2), polyrhythms: []},
+      {
+        id: 104, instrumentId: 'r', notes: makeHitPattern(82, 60, 7),
+        polyrhythms: [{id: 501, start: 2, end: 9, length: 10}]
+      },
+      {id: 105, instrumentId: 'c', notes: makeHitPattern(80, 32, 4), polyrhythms: []},
+      {id: 106, instrumentId: 'h', notes: makeHitPattern(80, 10, 2), polyrhythms: []},
+      {id: 107, instrumentId: 'm', notes: makeHitPattern(80, 4, 2), polyrhythms: []},
+      {id: 108, instrumentId: 'l', notes: makeHitPattern(80, 4, 2), polyrhythms: []}
+    ]
+  };
+}
+
+
+function withoutGeneratedIds(snapshot:ArrangementSnapshot) {
+  return {
+    title: snapshot.title,
+    timeParams: snapshot.timeParams,
+    tracks: snapshot.tracks.map(track => ({
+      instrumentId: track.instrumentId,
+      notes: track.notes,
+      polyrhythms: track.polyrhythms.map(({start, end, length}) => ({start, end, length}))
+    }))
   };
 }
 
@@ -90,6 +170,59 @@ describe('BeatSaves: named beat library in browser storage', function() {
     const raw = JSON.parse(storage.getItem(BEAT_SAVES_STORAGE_KEY));
     assert.equal(raw.version, 1);
     assert.lengthOf(raw.saves, 2);
+    assert.isString(raw.saves[0].snapshot.composition);
+    assert.equal(raw.saves[0].snapshot.version, 2);
+  });
+
+  it('round-trips the many-style repique and caixa through the same encoding as share links', () => {
+    const snapshot = makeAcceptanceSnapshot();
+    const created = store.create(snapshot.title, snapshot);
+    assert.isTrue(created.ok);
+    if (!created.ok) return;
+
+    const shareUrl = getShareLink(snapshot);
+    const shared = deserialiseArrangement(
+      getSerialisedArrangementFromParams(new URL(shareUrl).searchParams)
+    );
+    const raw = JSON.parse(storage.getItem(BEAT_SAVES_STORAGE_KEY));
+    const saveEncoding = raw.saves[0].snapshot;
+    const shareEncoding = getSerialisedArrangementFromParams(new URL(shareUrl).searchParams);
+
+    assert.equal(saveEncoding.composition, shareEncoding.composition);
+    assert.equal(saveEncoding.version, shareEncoding.version);
+    const savedSnapshot = store.get(created.value.id)?.snapshot;
+    assert.isNotNull(savedSnapshot);
+    if (!savedSnapshot) return;
+    assert.deepEqual(savedSnapshot, snapshot);
+    assert.deepEqual(
+      withoutGeneratedIds(savedSnapshot),
+      withoutGeneratedIds(shared)
+    );
+  });
+
+  it('reads legacy snapshot saves and imports legacy JSON backups', () => {
+    const oldSnapshot = makeSnapshot('Salvo antigo');
+    const legacySave = {
+      id: 'legacy',
+      name: oldSnapshot.title,
+      createdAt: 1,
+      updatedAt: 2,
+      snapshot: oldSnapshot
+    };
+    storage.setItem(BEAT_SAVES_STORAGE_KEY, JSON.stringify({version: 1, saves: [legacySave]}));
+    assert.deepEqual(store.get('legacy')?.snapshot, oldSnapshot);
+    const renamed = store.rename('legacy', 'Migrado');
+    assert.isTrue(renamed.ok);
+    const migrated = JSON.parse(storage.getItem(BEAT_SAVES_STORAGE_KEY));
+    assert.isString(migrated.saves[0].snapshot.composition);
+
+    const importedStorage = new MemoryStorage();
+    const importedStore = createBeatSavesStore(importedStorage, () => 3, () => 'imported');
+    const imported = importedStore.importJson(JSON.stringify({version: 1, saves: [legacySave]}));
+    assert.isTrue(imported.ok);
+    assert.deepEqual(importedStore.get('legacy')?.snapshot, oldSnapshot);
+    const rewritten = JSON.parse(importedStorage.getItem(BEAT_SAVES_STORAGE_KEY));
+    assert.isString(rewritten.saves[0].snapshot.composition);
   });
 
   it('returned saves are clones: mutating them does not touch storage', () => {
@@ -311,6 +444,39 @@ describe('BeatSaves: named beat library in browser storage', function() {
 
 
 describe('BeatSaves: loading a save is undoable', function() {
+
+  it('replaces a same-id track when its instrument differs from the snapshot', () => {
+    const library = getLibrary();
+    library.load([
+      packedTestInstrument('restore-old', 2, 20),
+      packedTestInstrument('restore-new', 2, 21)
+    ]);
+    const timeParams = {
+      timeSignature: '4/4', tempo: 120, length: 1, pulse: '1/4', stepResolution: 16
+    };
+    const original: ArrangementSnapshot = {
+      title: 'Original',
+      timeParams,
+      tracks: [{
+        id: 700, instrumentId: 'restore-old',
+        notes: ['1', ...Array(15).fill('0')], polyrhythms: []
+      }]
+    };
+    const loaded: ArrangementSnapshot = {
+      title: 'Carregado',
+      timeParams,
+      tracks: [{
+        id: 700, instrumentId: 'restore-new',
+        notes: ['2', ...Array(15).fill('0')], polyrhythms: []
+      }]
+    };
+    const cajuDrum = createCajuDrum(library, original);
+
+    cajuDrum.edit({arrangement: cajuDrum.arrangement, loadSnapshot: loaded});
+
+    assert.deepEqual(cajuDrum.arrangement.tracks.map(track => track.instrument.id), ['restore-new']);
+    assert.equal(cajuDrum.arrangement.tracks[0].notes[0].noteStyle?.id, '2');
+  });
 
   it('loadSnapshot replaces the beat; undo brings the previous one back; redo reapplies', () => {
     const library = getLibrary();
