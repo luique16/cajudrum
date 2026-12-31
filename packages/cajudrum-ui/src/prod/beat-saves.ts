@@ -86,7 +86,7 @@ export function createBeatSavesManager(storage?:BeatSaveStorage | null): BeatSav
   }
 
   function suggestedName(cajuDrum:CajuDrum): string {
-    const title = cajuDrum.arrangement.title.trim();
+    const title = (cajuDrum.arrangement.title ?? '').trim();
     if (title)
       return title;
     const taken = new Set(store.list().map(save => save.name));

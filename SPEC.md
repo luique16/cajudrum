@@ -195,17 +195,16 @@ feature, in his language; the rest of the UI stays upstream English.
 
 - **Storage:** one versioned localStorage key, `cajudrum.saves.v1`,
   holding `{version: 1, saves: [{id, name, createdAt, updatedAt,
-  snapshot, snapshotTrackIds, snapshotPolyrhythmIds}]}`. New snapshots
-  store the same versioned composition string used by share links;
-  internal track and polyrhythm ids are retained separately. Existing
-  saves and imported backups with raw `ArrangementSnapshot` values
-  remain readable and are written in the shared format on the next save.
+  snapshot, snapshotTrackIds, snapshotPolyrhythmIds}]}`. New saves
+  retain the exact `ArrangementSnapshot` so note styles and nested
+  polyrhythms round-trip without lossy share-link conversion. Previously
+  serialized saves and imported backups with raw snapshots remain readable.
   The currently open save's id is remembered under
   `cajudrum.saves.activeId.v1`. Saves live only in that browser:
   clearing site data deletes them, and the Share button remains the
   way to send a beat to someone. Export/import of a JSON backup
-  (`cajudrum-meus-beats.json`) is in the panel footer; exports use the
-  shared composition format, while imports also accept older raw
+  (`cajudrum-meus-beats.json`) is in the panel footer; exports preserve
+  exact snapshots, and imports accept both raw and previously serialized
   snapshots. Importing merges and never overwrites existing saves
   (colliding ids get fresh ones).
 - **Data layer:** `packages/cajudrum-core/src/prod/BeatSaves.ts`
