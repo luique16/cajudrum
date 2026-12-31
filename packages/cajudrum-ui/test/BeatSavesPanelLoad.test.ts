@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BeatSaveStorage } from '../../cajudrum-core/src/prod/BeatSaves.js';
 import { bateriaInstruments } from '../../cajudrum-webapp/src/bateria-instruments.js';
 import { demoSongString } from '../../cajudrum-webapp/src/demo-song.js';
+import { getTrackViewerKey } from '../src/prod/components/track/track-viewer-key.js';
 
 
 class MemoryStorage implements BeatSaveStorage {
@@ -74,19 +75,20 @@ describe('beat saves panel load', () => {
     });
     const savedTracks = saved.value.snapshot.tracks;
 
-    // A browser reload restarts generated IDs. Model those realistic
-    // collisions while retaining the real demo's tracks and composition.
-    demoSnapshot.tracks.forEach((track, trackIndex) => {
-      const savedTrack = savedTracks[trackIndex];
-      if (!savedTrack)
-        return;
-      track.id = savedTrack.id;
-      track.polyrhythms.forEach((polyrhythm, polyrhythmIndex) => {
-        const savedPolyrhythm = savedTrack.polyrhythms[polyrhythmIndex];
-        if (savedPolyrhythm)
-          polyrhythm.id = savedPolyrhythm.id;
-      });
+    // A browser reload restarts generated IDs. The acceptance beat has
+    // repique/caixa IDs 8 and 9, which collide with the demo's surdo tracks.
+    demoSnapshot.tracks.forEach((track, index) => track.id = index + 1);
+    const replacedTrackPairs = savedTracks.flatMap(savedTrack => {
+      const demoTrack = demoSnapshot.tracks.find(track => track.id === savedTrack.id);
+      return demoTrack && demoTrack.instrumentId !== savedTrack.instrumentId
+        ? [[demoTrack, savedTrack] as const]
+        : [];
     });
+    expect(replacedTrackPairs.map(([demoTrack]) => demoTrack.id)).toEqual([8, 9]);
+    expect(replacedTrackPairs.every(([demoTrack, savedTrack]) =>
+      getTrackViewerKey(demoTrack.id, demoTrack.instrumentId)
+      !== getTrackViewerKey(savedTrack.id, savedTrack.instrumentId)
+    )).toBe(true);
     const reloadedApp = createCajuDrum(library, demoSnapshot);
     const loadResult = panelAfterReload.load(reloadedApp, saved.value.id);
 

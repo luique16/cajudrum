@@ -2,6 +2,7 @@ import type { RealTime } from 'cajudrum-core/types';
 import type { ArrangementPlayer } from 'cajudrum-player/types';
 import { createPublisher } from 'cajudrum-core';
 import { TrackViewer } from '../track/TrackViewer.js';
+import { getTrackViewerKey } from '../track/track-viewer-key.js';
 import { Scrollbar } from '../Scrollbar.js';
 import { Share } from '../Share.js';
 import { BeatSavesPanel, BeatSavesToast } from '../BeatSavesPanel.js';
@@ -87,7 +88,7 @@ export function ArrangementViewer({arrangementPlayer}:{arrangementPlayer:Arrange
                     <TrackViewer
                       trackPlayer={trackPlayer}
                       callbacks={trackViewerCallbacks}
-                      key={trackPlayer.track.id}
+                      key={getTrackViewerKey(trackPlayer.track.id, trackPlayer.track.instrument.id)}
                     />
                   ))
               }
