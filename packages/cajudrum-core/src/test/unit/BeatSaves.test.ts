@@ -13,8 +13,7 @@ import {
 } from '../../prod/BeatSaves.js';
 import { createCajuDrum } from '../../prod/CajuDrum.js';
 import { getLibrary } from '../../prod/Library.js';
-import { deserialiseArrangement } from '../../prod/serialisation/deserialisers.js';
-import { getSerialisedArrangementFromParams, getShareLink } from '../../prod/serialisation/url.js';
+import { serialiseArrangementSnapshot } from '../../prod/serialisation/serialisers.js';
 import type { ArrangementSnapshot } from '../../prod/types/snapshots.js';
 
 
@@ -170,34 +169,22 @@ describe('BeatSaves: named beat library in browser storage', function() {
     const raw = JSON.parse(storage.getItem(BEAT_SAVES_STORAGE_KEY));
     assert.equal(raw.version, 1);
     assert.lengthOf(raw.saves, 2);
-    assert.isString(raw.saves[0].snapshot.composition);
-    assert.equal(raw.saves[0].snapshot.version, 2);
+    assert.deepEqual(raw.saves[0].snapshot, first.value.snapshot);
   });
 
-  it('round-trips the many-style repique and caixa through the same encoding as share links', () => {
+  it('round-trips the many-style repique and caixa without lossy share-link conversion', () => {
     const snapshot = makeAcceptanceSnapshot();
     const created = store.create(snapshot.title, snapshot);
     assert.isTrue(created.ok);
     if (!created.ok) return;
 
-    const shareUrl = getShareLink(snapshot);
-    const shared = deserialiseArrangement(
-      getSerialisedArrangementFromParams(new URL(shareUrl).searchParams)
-    );
     const raw = JSON.parse(storage.getItem(BEAT_SAVES_STORAGE_KEY));
-    const saveEncoding = raw.saves[0].snapshot;
-    const shareEncoding = getSerialisedArrangementFromParams(new URL(shareUrl).searchParams);
-
-    assert.equal(saveEncoding.composition, shareEncoding.composition);
-    assert.equal(saveEncoding.version, shareEncoding.version);
+    assert.deepEqual(raw.saves[0].snapshot, snapshot);
     const savedSnapshot = store.get(created.value.id)?.snapshot;
     assert.isNotNull(savedSnapshot);
     if (!savedSnapshot) return;
     assert.deepEqual(savedSnapshot, snapshot);
-    assert.deepEqual(
-      withoutGeneratedIds(savedSnapshot),
-      withoutGeneratedIds(shared)
-    );
+    assert.deepEqual(withoutGeneratedIds(savedSnapshot), withoutGeneratedIds(snapshot));
   });
 
   it('reads legacy snapshot saves and imports legacy JSON backups', () => {
@@ -214,7 +201,7 @@ describe('BeatSaves: named beat library in browser storage', function() {
     const renamed = store.rename('legacy', 'Migrado');
     assert.isTrue(renamed.ok);
     const migrated = JSON.parse(storage.getItem(BEAT_SAVES_STORAGE_KEY));
-    assert.isString(migrated.saves[0].snapshot.composition);
+    assert.deepEqual(migrated.saves[0].snapshot, store.get('legacy')?.snapshot);
 
     const importedStorage = new MemoryStorage();
     const importedStore = createBeatSavesStore(importedStorage, () => 3, () => 'imported');
@@ -222,7 +209,27 @@ describe('BeatSaves: named beat library in browser storage', function() {
     assert.isTrue(imported.ok);
     assert.deepEqual(importedStore.get('legacy')?.snapshot, oldSnapshot);
     const rewritten = JSON.parse(importedStorage.getItem(BEAT_SAVES_STORAGE_KEY));
-    assert.isString(rewritten.saves[0].snapshot.composition);
+    assert.deepEqual(rewritten.saves[0].snapshot, oldSnapshot);
+  });
+
+  it('continues reading saves written with the previous share-link format', () => {
+    const snapshot = makeAcceptanceSnapshot();
+    storage.setItem(BEAT_SAVES_STORAGE_KEY, JSON.stringify({
+      version: 1,
+      saves: [{
+        id: 'serialized-legacy',
+        name: snapshot.title,
+        createdAt: 1,
+        updatedAt: 2,
+        snapshot: serialiseArrangementSnapshot(snapshot),
+        snapshotTrackIds: snapshot.tracks.map(track => track.id),
+        snapshotPolyrhythmIds: snapshot.tracks.map(track =>
+          track.polyrhythms.map(polyrhythm => polyrhythm.id)
+        )
+      }]
+    }));
+
+    assert.deepEqual(store.get('serialized-legacy')?.snapshot, snapshot);
   });
 
   it('returned saves are clones: mutating them does not touch storage', () => {

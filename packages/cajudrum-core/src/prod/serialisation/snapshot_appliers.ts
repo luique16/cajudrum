@@ -78,14 +78,33 @@ function applyTrackSnapshot(track:Track, trackSnapshot:TrackSnapshot): void {
       polyrhythmIndex++;
   }
 
-  // Then we add missing polyrhythms, being careful to specify ID and index
-  trackSnapshot.polyrhythms.forEach((polyrhythmSnapshot, polyrhythmIndex) => {
+  // Then reconcile polyrhythms in order. IDs can collide with the beat
+  // already open after a reload, so an ID match alone does not mean the
+  // existing polyrhythm has the same boundaries or length.
+  for (let polyrhythmIndex = 0; polyrhythmIndex < trackSnapshot.polyrhythms.length; polyrhythmIndex++) {
+    const polyrhythmSnapshot = trackSnapshot.polyrhythms[polyrhythmIndex];
     const polyrhythmAtIndex = track.polyrhythms[polyrhythmIndex];
-    if (!polyrhythmAtIndex || polyrhythmSnapshot.id !== polyrhythmAtIndex.id) {
-      const [start, end] = getStartAndEndNotes(track, polyrhythmSnapshot, polyrhythmIndex);
-      track.addPolyrhythm(start, end, polyrhythmSnapshot.length, polyrhythmSnapshot.id, polyrhythmIndex);
+    const [start, end] = getStartAndEndNotes(track, polyrhythmSnapshot, polyrhythmIndex);
+    if (polyrhythmAtIndex
+        && polyrhythmSnapshot.id === polyrhythmAtIndex.id
+        && start === polyrhythmAtIndex.start
+        && end === polyrhythmAtIndex.end
+        && polyrhythmSnapshot.length === polyrhythmAtIndex.notes.length)
+      continue;
+
+    // A changed polyrhythm may be the parent of later ones; rebuild it
+    // and all following polyrhythms so their note boundaries stay valid.
+    while (track.polyrhythms.length > polyrhythmIndex)
+      track.removePolyrhythm(track.polyrhythms[track.polyrhythms.length - 1]);
+    for (let rebuildIndex = polyrhythmIndex; rebuildIndex < trackSnapshot.polyrhythms.length; rebuildIndex++) {
+      const polyrhythmToAdd = trackSnapshot.polyrhythms[rebuildIndex];
+      const [rebuildStart, rebuildEnd] = getStartAndEndNotes(track, polyrhythmToAdd, rebuildIndex);
+      track.addPolyrhythm(
+        rebuildStart, rebuildEnd, polyrhythmToAdd.length, polyrhythmToAdd.id, rebuildIndex
+      );
     }
-  });
+    break;
+  }
 
   let noteIndex = 0;
   for (const note of track.getNoteIterator()) {

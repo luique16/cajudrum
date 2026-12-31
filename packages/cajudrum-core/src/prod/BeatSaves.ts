@@ -1,6 +1,5 @@
 import type { ArrangementSnapshot, SerialisedArrangement } from './types/snapshots.js';
 import { deserialiseArrangement } from './serialisation/deserialisers.js';
-import { serialiseArrangementSnapshot } from './serialisation/serialisers.js';
 
 
 // A named library of beats kept in the browser (localStorage), separate
@@ -10,8 +9,8 @@ import { serialiseArrangementSnapshot } from './serialisation/serialisers.js';
 //   cajudrum.saves.v1 -> {version: 1, saves: [{id, name, createdAt,
 //                         updatedAt, snapshot, snapshotTrackIds,
 //                         snapshotPolyrhythmIds}]}
-// The snapshot uses the share-link composition format; ID arrays retain
-// editor-only identities. Raw ArrangementSnapshots remain readable.
+// New saves retain the exact ArrangementSnapshot; ID arrays also support
+// older serialized saves, which remain readable.
 //
 // The store is deliberately defensive: corrupted JSON, an unexpected
 // shape or individually broken saves read back as "no saves" (or just
@@ -31,7 +30,7 @@ const MAX_POLYRHYTHMS_PER_TRACK = 10_000;
 const MAX_SERIALISED_LENGTH = 2_000_000;
 
 interface StoredBeatSave extends Omit<BeatSave, 'snapshot'> {
-  snapshot: SerialisedArrangement
+  snapshot: ArrangementSnapshot | SerialisedArrangement
   snapshotTrackIds: number[]
   snapshotPolyrhythmIds: number[][]
 }
@@ -380,7 +379,7 @@ function sanitiseSave(candidate:unknown): BeatSave | null {
 function encodeSave(save:BeatSave): StoredBeatSave {
   return {
     ...save,
-    snapshot: serialiseArrangementSnapshot(save.snapshot),
+    snapshot: cloneSnapshot(save.snapshot),
     snapshotTrackIds: save.snapshot.tracks.map(track => track.id),
     snapshotPolyrhythmIds: save.snapshot.tracks.map(track =>
       track.polyrhythms.map(polyrhythm => polyrhythm.id)

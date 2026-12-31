@@ -1,5 +1,5 @@
 import { createBeatSavesStore, createPublisher, resolveOverwriteName } from 'cajudrum-core';
-import type { BeatSave, BeatSavesError, BeatSavesResult } from 'cajudrum-core';
+import type { BeatSave, BeatSaveStorage, BeatSavesError, BeatSavesResult } from 'cajudrum-core';
 import type { ArrangementSnapshot, CajuDrum, Subscribable } from 'cajudrum-core/types';
 
 
@@ -47,8 +47,8 @@ export interface BeatSavesManager extends Subscribable {
 }
 
 
-function createBeatSavesManager(): BeatSavesManager {
-  const store = createBeatSavesStore();
+export function createBeatSavesManager(storage?:BeatSaveStorage | null): BeatSavesManager {
+  const store = createBeatSavesStore(storage);
   const publisher = createPublisher();
   let activeId: string | null = readActiveId();
   if (activeId && !store.get(activeId))
@@ -86,7 +86,7 @@ function createBeatSavesManager(): BeatSavesManager {
   }
 
   function suggestedName(cajuDrum:CajuDrum): string {
-    const title = cajuDrum.arrangement.title.trim();
+    const title = (cajuDrum.arrangement.title ?? '').trim();
     if (title)
       return title;
     const taken = new Set(store.list().map(save => save.name));
